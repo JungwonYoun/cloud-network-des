@@ -1744,3 +1744,194 @@ Output tables:
 - `results/tables/warmup_replication_means.csv`
 - `results/tables/warmup_welch_smoothed.csv`
 - `results/tables/warmup_interval_comparison.csv`
+
+---
+
+## 27. Independent Replication Framework
+
+### 27.1. Objective
+
+A reusable experimental framework was developed
+to automate independent simulation replications,
+performance measurement, verification, and
+result collection.
+
+The same framework supports baseline experiments,
+resource allocation experiments, and traffic
+sensitivity analysis.
+
+### 27.2. Framework Architecture
+
+The experimental framework is implemented in
+`experiments/replication_runner.py`.
+
+It consists of three main functions:
+
+| Function | Purpose |
+|---|---|
+| `run_replication()` | Execute one simulation replication and collect performance metrics |
+| `run_experiment()` | Execute multiple independent replications |
+| `save_experiment_results()` | Export replication-level results to CSV files |
+
+Each replication creates a new simulation
+instance to prevent state information from
+being carried over between replications.
+
+### 27.3. Random Seed Management
+
+The main experiments use eight independent
+replications with random seeds 2000–2007.
+
+| Replication | Random Seed |
+|---|---:|
+| 1 | 2000 |
+| 2 | 2001 |
+| 3 | 2002 |
+| 4 | 2003 |
+| 5 | 2004 |
+| 6 | 2005 |
+| 7 | 2006 |
+| 8 | 2007 |
+
+Different seeds are used across replications.
+
+The same replication seeds are reused across
+alternative system configurations to support
+Common Random Numbers (CRN) and paired
+statistical comparisons.
+
+The experimental seeds are separate from those
+used in the warm-up pilot study.
+
+### 27.4. Replication Procedure
+
+Each replication performs the following steps:
+
+1. Create the specified resource configuration.
+2. Initialize a new network simulation.
+3. Generate NHPP arrival times.
+4. Execute the warm-up period.
+5. Execute the observation period.
+6. Drain the remaining packets.
+7. Collect network-level performance metrics.
+8. Collect node-level performance metrics.
+9. Verify Little's Law.
+10. Validate simulation integrity.
+
+### 27.5. Default Experimental Settings
+
+| Parameter | Value |
+|---|---|
+| Number of replications | 8 |
+| Warm-up duration | 3,000 ms |
+| Observation duration | 48,000 ms |
+| Minimum arrival rate | 0.3 packets/ms |
+| Peak arrival rate | 0.9 packets/ms |
+| CRN | Enabled |
+| Finite buffer | Enabled |
+| Drainage | Enabled |
+
+The framework allows experimental parameters
+to be overridden without modifying the core
+simulation engine.
+
+### 27.6. Results Collection
+
+Four replication-level result tables are
+generated for each experimental scenario.
+
+| Table | Expected Rows for 8 Replications |
+|---|---:|
+| Network metrics | 8 |
+| Node metrics | 56 |
+| Little's Law verification | 56 |
+| Replication verification | 8 |
+
+Each result includes experimental metadata,
+including the scenario name, replication
+number, random seed, resource allocation,
+arrival rates, and observation duration.
+
+Replication-level results are preserved
+to support subsequent confidence interval
+estimation and paired statistical comparisons.
+
+### 27.7. Automatic Verification
+
+Each replication is checked for:
+
+- Packet conservation.
+- Complete drainage.
+- Complete latency samples.
+- Correct observation boundaries.
+- Boundary-corrected Little's Law for L.
+- Boundary-corrected Little's Law for Lq.
+
+The experiment raises an error if any required
+verification condition fails.
+
+The framework also checks the expected number
+of result records and the uniqueness of
+replication seeds.
+
+### 27.8. Framework Verification Experiment
+
+A shortened experiment was conducted to verify
+the replication framework before executing
+the full baseline experiments.
+
+| Parameter | Value |
+|---|---|
+| Configuration | Baseline |
+| Replications | 2 |
+| Random seeds | 9000–9001 |
+| Warm-up duration | 1,000 ms |
+| Observation duration | 5,000 ms |
+
+#### Performance Results
+
+| Metric | Replication 1 | Replication 2 |
+|---|---:|---:|
+| Observation arrivals | 2893 | 3033 |
+| Throughput (packets/s) | 578.2 | 607.2 |
+| Mean latency (ms) | 84.312605 | 107.430097 |
+| P99 latency (ms) | 202.501829 | 255.500078 |
+
+#### Result Table Dimensions
+
+| Table | Rows | Columns |
+|---|---:|---:|
+| Network metrics | 2 | 22 |
+| Node metrics | 14 | 28 |
+| Little's Law | 14 | 25 |
+| Verification | 2 | 22 |
+
+All required replication verification checks
+passed for both replications.
+
+The observed table dimensions matched the
+expected number of replication-level and
+node-level records.
+
+### 27.9. Limitations
+
+The shortened verification experiment was
+designed to validate the experimental
+framework rather than estimate baseline
+network performance.
+
+Its results are excluded from the final
+statistical analysis.
+
+Different random seeds are used to construct
+independent replications, while matching seeds
+are intentionally used across configurations
+for paired comparisons.
+
+The effectiveness of CRN in reducing the
+variance of paired differences will be
+evaluated during the optimization experiments.
+
+CSV export and full-duration experiment
+execution will be verified during the
+baseline experiment stage.
