@@ -2507,3 +2507,263 @@ Generated output files:
 Statistical analysis is performed using the
 saved replication-level results without
 rerunning the simulation.
+
+## 30. Baseline Performance Visualization
+
+### 30.1. Objective
+
+The purpose of baseline performance visualization is to communicate
+network performance, statistical uncertainty, node-level congestion,
+and model verification results.
+
+All figures are generated from the eight independent baseline
+replications and their corresponding statistical summary tables.
+
+No additional simulation runs are required.
+
+### 30.2. Visualization Methodology
+
+The visualization module is implemented in:
+
+`experiments/plot_baseline.py`
+
+The following visualization conventions are applied:
+
+- English titles, labels, and legends.
+- Consistent colors and typography.
+- 95% confidence intervals for selected performance metrics.
+- Red highlighting for the primary bottleneck.
+- Blue highlighting for other processing nodes.
+- Logarithmic scales for queue length and waiting time.
+- Separate vertical axis scales for latency decomposition.
+- PNG and PDF output formats.
+- PNG resolution of 300 DPI.
+
+### 30.3. Network Performance
+
+![Baseline Network Performance](../results/figures/baseline_network_performance.png)
+
+The figure presents individual replication observations,
+sample means, and 95% confidence intervals.
+
+| Metric | Mean | 95% CI |
+|---|---:|---:|
+| Throughput (packets/s) | 599.8490 | [598.7717, 600.9262] |
+| Mean latency (ms) | 804.2105 | [775.1110, 833.3100] |
+| P99 latency (ms) | 2156.9126 | [2080.7784, 2233.0467] |
+
+The average throughput is close to the theoretical average
+arrival rate of 600 packets per second.
+
+However, the relatively high mean and P99 latency indicate
+substantial congestion despite the high throughput.
+
+The reported P99 estimate represents the mean of the eight
+replication-level P99 latency estimates rather than a pooled
+packet-level percentile.
+
+### 30.4. Node Utilization
+
+![Baseline Node Utilization](../results/figures/baseline_node_utilization.png)
+
+Node 1 exhibits the highest average utilization at 79.9862%,
+with a 95% confidence interval of approximately
+[79.8177%, 80.1547%].
+
+All other processing nodes have average utilization below 60%.
+
+The results support the identification of Node 1 as the
+primary bottleneck when considered together with queue length
+and waiting time.
+
+Average utilization below 100% does not exclude temporary
+overloading during the peak traffic period.
+
+### 30.5. Average Queue Length
+
+![Baseline Average Queue Length](../results/figures/baseline_node_queue_length.png)
+
+Node 1 has an average queue length of 469.2130 packets,
+with a 95% confidence interval of [451.4612, 486.9649].
+
+Node 6 has the second-largest average queue length
+of 1.0213 packets.
+
+The average queue length at Node 1 is approximately
+459 times that at Node 6.
+
+A logarithmic scale is used to preserve the visibility
+of differences among the remaining processing nodes.
+
+### 30.6. Mean Waiting Time
+
+![Baseline Mean Waiting Time](../results/figures/baseline_node_waiting_time.png)
+
+Node 1 exhibits the longest mean waiting time of
+782.2575 ms, with a 95% confidence interval of
+[753.2506, 811.2644].
+
+Node 6 exhibits the second-longest mean waiting time
+of 17.0029 ms.
+
+The mean waiting time at Node 1 is approximately
+46 times that at Node 6.
+
+These results provide additional evidence that congestion
+at the ingress edge router dominates baseline network delay.
+
+### 30.7. Node Latency Breakdown
+
+![Baseline Node Latency Breakdown](../results/figures/baseline_node_latency_breakdown.png)
+
+Node residence time is decomposed into three components:
+
+- Waiting time
+- Service time
+- Blocking time
+
+Node 1 has a mean residence time of 786.2581 ms,
+of which approximately 99.49% is attributable to waiting.
+
+Its mean service time is approximately 4.0006 ms.
+
+Therefore, the primary performance limitation is queueing
+delay rather than unusually long individual service times.
+
+Node 6 has the second-largest mean residence time
+of approximately 26.9970 ms.
+
+Separate vertical axis scales are used for Node 1 and
+the remaining processing nodes to improve readability.
+
+No blocking delay was observed in the eight baseline
+replications.
+
+### 30.8. Little's Law Visualization
+
+![Baseline Little's Law Verification](../results/figures/baseline_littles_law_verification.png)
+
+The figure compares observed time-weighted population
+statistics with conventional and boundary-corrected
+Little's Law estimates.
+
+Two relationships are examined:
+
+- Number in system: L = lambda * W
+- Queue length: Lq = lambda * Wq
+
+Both conventional and boundary-corrected estimates
+closely follow the perfect-agreement reference line.
+
+The maximum conventional relative error across all
+nodes and replications is below 0.021%.
+
+For Node 2, the maximum conventional relative error
+for the number in system is approximately 0.003069%.
+
+All 56 node-replication combinations passed the
+boundary-corrected verification for both L and Lq.
+
+The visualization presents averages across replications
+and supplements, rather than replaces, the individual
+replication-level verification results.
+
+### 30.9. Implications for Resource Optimization
+
+The visualization results consistently identify Node 1
+as the primary bottleneck.
+
+| Metric | Node 1 | Node 6 |
+|---|---:|---:|
+| Utilization (%) | 79.9862 | 59.9300 |
+| Average queue length | 469.2130 | 1.0213 |
+| Mean waiting time (ms) | 782.2575 | 17.0029 |
+| Mean residence time (ms) | 786.2581 | 26.9970 |
+
+Node 6 represents a potential secondary bottleneck
+because of its relatively high waiting and residence times.
+
+These findings motivate resource allocation experiments
+that prioritize additional processing capacity at Node 1
+while considering alternative allocations to other nodes.
+
+The optimal resource allocation will be determined
+through subsequent simulation experiments and statistical
+comparisons rather than baseline visualization alone.
+
+### 30.10. Figure Verification
+
+All six figures were visually reviewed.
+
+The following file-level checks were performed:
+
+- PNG and PDF files exist.
+- All output files have nonzero file sizes.
+- PNG files can be successfully decoded.
+- PNG dimensions are positive.
+- PDF files contain valid PDF headers.
+
+| Figure | PNG Dimensions | File Checks |
+|---|---|---|
+| Network performance | 3634 x 1384 | PASS |
+| Node utilization | 2734 x 1534 | PASS |
+| Average queue length | 2734 x 1534 | PASS |
+| Mean waiting time | 2734 x 1534 | PASS |
+| Latency breakdown | 3334 x 1534 | PASS |
+| Little's Law verification | 2995 x 1534 | PASS |
+
+Total figures generated: 6
+
+Total PNG files: 6
+
+Total PDF files: 6
+
+Total verified files: 12/12
+
+All figure file checks passed.
+
+### 30.11. Limitations
+
+- Confidence intervals are pointwise intervals estimated
+  from eight independent replications.
+- Small confidence intervals may be partially obscured
+  by markers on logarithmic axes.
+- Logarithmic plots require strictly positive values
+  and confidence interval bounds.
+- Latency decomposition presents descriptive averages
+  without component-level confidence intervals.
+- Separate vertical axis scales prevent direct comparison
+  of bar heights between latency decomposition panels.
+- Little's Law plots summarize replication averages.
+- Zero observed blocking does not establish that the
+  true blocking probability is zero.
+- PDF header verification does not establish complete
+  PDF rendering quality.
+
+### 30.12. Reproducibility
+
+Input files:
+
+- `results/tables/baseline_network.csv`
+- `results/tables/baseline_network_ci.csv`
+- `results/tables/baseline_nodes_ci.csv`
+- `results/tables/baseline_littles_law.csv`
+
+Execution command:
+
+    python -m experiments.plot_baseline
+
+Output directory:
+
+`results/figures/`
+
+Generated figures:
+
+- `baseline_network_performance`
+- `baseline_node_utilization`
+- `baseline_node_queue_length`
+- `baseline_node_waiting_time`
+- `baseline_node_latency_breakdown`
+- `baseline_littles_law_verification`
+
+Each figure is exported in both PNG and PDF formats.
