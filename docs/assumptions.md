@@ -358,3 +358,64 @@ subject to clarification.
 
 Node 8 is treated as a departure sink rather than
 a processing node with servers.
+
+## 16. Random Variate Generation
+
+All service times are generated using NumPy's
+random number generation functions and are
+expressed in milliseconds.
+
+The log-normal parameters specified for Node 1
+are interpreted as the arithmetic mean and
+standard deviation of the service time.
+
+These parameters are converted into the
+corresponding log-space parameters before sampling.
+
+The exponential rate parameter is converted
+to a scale parameter by taking its reciprocal.
+
+The Weibull scale parameter is applied to
+the unit-scale Weibull random variates.
+
+The Erlang distribution is implemented as a
+Gamma distribution with an integer shape parameter.
+
+### Random Number Streams
+
+Each replication uses a master seed from which
+10 separate random number streams are generated
+using NumPy's SeedSequence.
+
+The streams are allocated as follows:
+
+- One stream for external arrivals.
+- Two streams for routing decisions at Nodes 2 and 3.
+- Seven streams for service times at Nodes 1 through 7.
+
+This design supports reproducibility and reduces
+interference between different stochastic components.
+
+The same stream structure will be used when
+implementing Common Random Numbers (CRN)
+for alternative system configurations.
+
+Additional synchronization may be required to
+maintain packet-level correspondence across
+different configurations.
+
+### Distribution Verification
+
+Each service time distribution is checked using
+100,000 generated random variates.
+
+The sample mean and variance are compared
+with their theoretical values.
+
+The relative tolerance levels are:
+
+- Mean: 3%
+- Variance: 8%
+
+These tolerances are implementation verification
+criteria rather than statistical confidence intervals.
