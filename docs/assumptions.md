@@ -117,15 +117,80 @@ a compressed peak-hour traffic pattern:
 
 Modest traffic -> High traffic -> Modest traffic
 
-A squared-sine arrival rate function is proposed
-for the baseline traffic model.
+### 8.1. Arrival Rate Function
 
-Minimum and peak arrival rates will be determined
-based on theoretical processing capacities and
-experimental requirements.
+A squared-sine function is used as the initial
+baseline arrival rate model:
 
-Sensitivity analysis will evaluate how changes in
-arrival parameters affect the simulation conclusions.
+lambda(t) = lambda_min
+          + (lambda_peak - lambda_min)
+          * sin^2(pi * t / T)
+
+where:
+
+- t: elapsed observation time in milliseconds
+- T: observation duration (48,000 ms)
+- lambda_min: minimum arrival rate
+- lambda_peak: peak arrival rate
+
+### 8.2. Theoretical Capacity Analysis
+
+The theoretical processing capacity of each node
+is calculated as the number of servers divided
+by the expected service time.
+
+Routing probabilities are incorporated to estimate
+the external arrival rate threshold for each node.
+
+The analysis identifies Node 1 as the predicted
+bottleneck, with a theoretical processing capacity
+of 750 packets per second.
+
+The analysis code is available in:
+
+experiments/capacity_analysis.py
+
+The numerical results are stored in:
+
+results/tables/theoretical_capacity.csv
+
+### 8.3. Initial Baseline Traffic Parameters
+
+| Parameter | Value (packets/ms) | Value (packets/sec) |
+|---|---:|---:|
+| Minimum arrival rate | 0.3 | 300 |
+| Peak arrival rate | 0.9 | 900 |
+| Average arrival rate | 0.6 | 600 |
+
+The minimum arrival rate corresponds to 40% of
+Node 1's theoretical processing capacity.
+
+The peak arrival rate corresponds to 120% of
+Node 1's theoretical processing capacity.
+
+The average arrival rate corresponds to 80% of
+Node 1's theoretical processing capacity.
+
+The expected number of external arrivals during
+the observation period is 28,800 packets.
+
+These parameters are selected to investigate
+temporary congestion and subsequent recovery
+under time-varying traffic conditions.
+
+### 8.4. Sensitivity Analysis
+
+The initial baseline parameters will be evaluated
+through simulation experiments.
+
+Alternative traffic parameters will be examined
+to determine whether bottleneck identification
+and resource allocation recommendations remain
+robust under different traffic conditions.
+
+The theoretical bottleneck prediction does not
+account for stochastic queueing delays or blocking.
+It will be evaluated against simulation results.
 
 ## 9. Warm-up Period
 
@@ -177,7 +242,7 @@ implementation, or experimental validation:
 - Node 3 capacity interpretation
 - Node 1 log-normal parameter interpretation
 - Node 6 routing and blocking inconsistency
-- Minimum and peak arrival rates
+- Experimental validation of baseline arrival rates
 - Warm-up duration
 - Simultaneous event handling
 - Detailed performance metric definitions

@@ -170,9 +170,11 @@ ARRIVAL_CONFIG = {
     "function": "squared_sine",
     "rate_unit": "packets/ms",
 
-    # To be determined through capacity analysis.
-    "min_rate": None,
-    "peak_rate": None,
+    # Initial baseline rates based on theoretical capacity.
+    # Minimum: 40% of Node 1 capacity.
+    # Peak: 120% of Node 1 capacity.
+    "min_rate": 0.3,
+    "peak_rate": 0.9,
 
     "warmup_pattern": "constant_modest"
 }
