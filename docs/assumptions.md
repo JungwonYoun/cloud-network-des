@@ -419,3 +419,47 @@ The relative tolerance levels are:
 
 These tolerances are implementation verification
 criteria rather than statistical confidence intervals.
+
+## 17. Single-Node Simulation Verification
+
+Before implementing the complete network, a simplified
+single-node queueing model is used to verify the core
+discrete-event simulation logic.
+
+The verification model uses the following assumptions:
+
+- An unlimited FIFO waiting queue.
+- Manually scheduled external arrivals.
+- No downstream routing or blocking.
+- Service completion and node departure occur
+  at the same simulation time.
+- Deterministic service times can be injected
+  for reproducible verification tests.
+- Random service times can also be generated
+  using the configured probability distributions.
+
+### Preliminary Integration Results
+
+A preliminary simulation was conducted using the
+Node 1 configuration with three servers, log-normal
+service times, ten packets arriving at 1 ms intervals,
+and random seed 42.
+
+The following results were obtained:
+
+| Metric | Result |
+|---|---:|
+| Total arrivals | 10 |
+| Total departures | 10 |
+| Remaining packets | 0 |
+| Final simulation time (ms) | 18.6375 |
+| Mean waiting time (ms) | 1.2297 |
+| Mean service time (ms) | 4.7386 |
+| Mean residence time (ms) | 5.9683 |
+
+Packet conservation and the relationship between
+waiting time, service time, and residence time
+were satisfied.
+
+This experiment is a preliminary integration check,
+not a statistical validation of the complete network.
