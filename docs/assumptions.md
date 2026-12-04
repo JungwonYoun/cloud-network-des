@@ -1935,3 +1935,272 @@ evaluated during the optimization experiments.
 CSV export and full-duration experiment
 execution will be verified during the
 baseline experiment stage.
+
+---
+
+## 28. Baseline Simulation Experiments
+
+### 28.1. Objective
+
+The baseline experiment was conducted to evaluate
+the performance of the original network configuration
+before introducing additional computational resources.
+
+The baseline results provide a reference for
+subsequent bottleneck identification, resource
+allocation, and statistical comparisons.
+
+### 28.2. Experimental Configuration
+
+| Parameter | Value |
+|---|---|
+| Scenario | Baseline |
+| Total servers | 22 |
+| Additional servers | 0 |
+| Independent replications | 8 |
+| Random seeds | 2000–2007 |
+| Warm-up duration | 3,000 ms |
+| Observation duration | 48,000 ms |
+| Minimum arrival rate | 300 packets/s |
+| Peak arrival rate | 900 packets/s |
+| Expected average arrival rate | 600 packets/s |
+| CRN | Enabled |
+| Finite buffer | Enabled |
+| Drainage | Enabled |
+
+### 28.3. Network-Level Performance
+
+| Replication | Seed | Arrivals | Throughput (packets/s) | Mean Latency (ms) | P99 Latency (ms) |
+|---|---:|---:|---:|---:|---:|
+| 1 | 2000 | 28775 | 599.5000 | 774.0367 | 2105.0803 |
+| 2 | 2001 | 28867 | 601.5000 | 801.5810 | 2253.1655 |
+| 3 | 2002 | 28738 | 598.6667 | 812.2730 | 2131.2501 |
+| 4 | 2003 | 28708 | 598.1458 | 795.1537 | 2117.7523 |
+| 5 | 2004 | 28837 | 600.8958 | 872.5766 | 2243.3188 |
+| 6 | 2005 | 28735 | 598.7292 | 757.8236 | 2002.7448 |
+| 7 | 2006 | 28803 | 600.0625 | 826.2573 | 2267.2863 |
+| 8 | 2007 | 28860 | 601.2917 | 793.9823 | 2134.7025 |
+
+#### Replication Averages
+
+| Metric | Mean |
+|---|---:|
+| Observation arrivals | 28790.3750 |
+| Throughput (packets/s) | 599.8490 |
+| Mean latency (ms) | 804.2105 |
+| P99 latency (ms) | 2156.9126 |
+| Node 3 blocking probability | 0.0000 |
+
+The average throughput was close to the theoretical
+average arrival rate of 600 packets/s.
+
+However, the network experienced substantial
+end-to-end latency, particularly in the upper
+tail of the latency distribution.
+
+The average replication-level P99 latency was
+approximately 2.68 times the mean latency.
+
+### 28.4. Node Utilization and Congestion
+
+| Node | Utilization (%) | Average Queue Length | Average Population | Blocking Fraction (%) |
+|---|---:|---:|---:|---:|
+| 1 | 79.9862 | 469.2130 | 471.6126 | 0.0 |
+| 2 | 59.8211 | 0.5468 | 1.7433 | 0.0 |
+| 3 | 31.5132 | 0.0108 | 1.2713 | 0.0 |
+| 4 | 35.0262 | 0.0154 | 1.7667 | 0.0 |
+| 5 | 57.5555 | 0.4025 | 2.1292 | 0.0 |
+| 6 | 59.9300 | 1.0213 | 1.6206 | 0.0 |
+| 7 | 52.4913 | 0.1378 | 2.2374 | 0.0 |
+
+Node 1 exhibited the highest average utilization
+and substantially greater queue congestion than
+all other processing nodes.
+
+The average queue length at Node 1 was
+approximately 459 times that of Node 6,
+which exhibited the second-highest average
+queue length.
+
+### 28.5. Node Latency Breakdown
+
+| Node | Waiting (ms) | Service (ms) | Blocking (ms) | Residence (ms) | Waiting Share (%) |
+|---|---:|---:|---:|---:|---:|
+| 1 | 782.2575 | 4.0006 | 0.0 | 786.2581 | 99.4912 |
+| 2 | 0.9116 | 1.9947 | 0.0 | 2.9063 | 31.3678 |
+| 3 | 0.0200 | 2.3349 | 0.0 | 2.3549 | 0.8478 |
+| 4 | 0.0475 | 5.4076 | 0.0 | 5.4551 | 0.8707 |
+| 5 | 1.8631 | 7.9933 | 0.0 | 9.8564 | 18.9022 |
+| 6 | 17.0029 | 9.9941 | 0.0 | 26.9970 | 62.9808 |
+| 7 | 0.2297 | 3.5003 | 0.0 | 3.7299 | 6.1574 |
+
+Approximately 99.49% of the mean residence
+time at Node 1 was attributable to queueing
+delay rather than service time.
+
+This result suggests that insufficient
+processing capacity during peak traffic
+is the primary source of network latency.
+
+### 28.6. Node Arrival and Throughput Rates
+
+| Node | Arrival Rate (packets/s) | Throughput (packets/s) |
+|---|---:|---:|
+| 1 | 599.7995 | 599.8099 |
+| 2 | 599.8099 | 599.8125 |
+| 3 | 539.8490 | 539.8672 |
+| 4 | 323.8411 | 323.8646 |
+| 5 | 216.0260 | 216.0156 |
+| 6 | 59.9635 | 59.9714 |
+| 7 | 599.8516 | 599.8490 |
+
+The observed node arrival rates were consistent
+with the specified routing probabilities.
+
+Small differences between arrival and departure
+rates are attributable to changes in node
+population across the observation boundaries.
+
+### 28.7. Preliminary Bottleneck Identification
+
+Node 1 was identified as the primary baseline
+bottleneck based on the combined evidence from:
+
+- Theoretical processing capacity.
+- Average server utilization.
+- Average queue length.
+- Mean waiting time.
+- Mean residence time.
+
+The nominal processing capacity of Node 1
+is 750 packets/s, while the peak external
+arrival intensity is 900 packets/s.
+
+Although the average utilization remained
+below 100%, temporary overload during peak
+traffic can generate substantial queue
+accumulation and latency.
+
+Node 6 was identified as a potential secondary
+bottleneck due to its relatively high waiting
+time and single-server configuration.
+
+Node 5 was also identified as a potential
+candidate for resource allocation.
+
+The final resource allocation recommendation
+will be determined through comparative
+simulation experiments and paired statistical
+tests.
+
+### 28.8. Blocking Analysis
+
+No blocking events were observed at Node 3
+during the eight baseline observation periods.
+
+The observed blocking fractions and mean
+blocking times were also zero across all
+processing nodes.
+
+These results indicate that finite-buffer
+blocking was not an observed contributor to
+baseline latency under the selected traffic
+conditions.
+
+However, the absence of observed blocking
+does not establish that the underlying
+blocking probability is exactly zero.
+
+### 28.9. Little's Law Verification
+
+| Node | Maximum Conventional L Error (%) | Maximum Conventional Lq Error (%) | Corrected L Passes | Corrected Lq Passes |
+|---|---:|---:|---:|---:|
+| 1 | 0.000017 | 0.000000 | 8/8 | 8/8 |
+| 2 | 0.003069 | 0.000000 | 8/8 | 8/8 |
+| 3 | 0.007089 | 0.000000 | 8/8 | 8/8 |
+| 4 | 0.016429 | 0.000000 | 8/8 | 8/8 |
+| 5 | 0.018898 | 0.000000 | 8/8 | 8/8 |
+| 6 | 0.020227 | 0.009483 | 8/8 | 8/8 |
+| 7 | 0.005017 | 0.000000 | 8/8 | 8/8 |
+
+All 56 boundary-corrected L checks and
+all 56 boundary-corrected Lq checks passed.
+
+The maximum conventional relative error
+was below 0.021% across all processing nodes.
+
+The results provide evidence of consistency
+between time-weighted population statistics
+and packet-level duration measurements.
+
+### 28.10. Simulation and CSV Verification
+
+All eight baseline replications passed the
+required simulation integrity checks.
+
+| Output Table | Rows | Columns | Missing Values |
+|---|---:|---:|---:|
+| Network metrics | 8 | 22 | 0 |
+| Node metrics | 56 | 28 | 0 |
+| Little's Law | 56 | 25 | 0 |
+| Verification | 8 | 22 | 0 |
+
+Additional CSV structural checks confirmed:
+
+- Correct replication identifiers.
+- Correct random seed assignments.
+- Complete node-level records.
+- No duplicate records.
+- No missing values.
+- Successful simulation integrity checks.
+
+The total baseline experiment execution
+time was 45.42 seconds on the development
+machine.
+
+### 28.11. Limitations
+
+The results presented in this section are
+descriptive averages across eight independent
+replications.
+
+Statistical uncertainty will be quantified
+using 95% confidence intervals in the next
+analysis stage.
+
+The reported P99 latency is the mean of
+replication-level P99 estimates rather than
+the percentile of pooled packet-level data.
+
+The node-level latency statistics are based
+on node-specific visit cohorts. Therefore,
+unweighted sums of node residence times
+should not be interpreted as end-to-end
+network latency.
+
+The baseline bottleneck identification
+applies to the selected traffic and
+resource configuration.
+
+Additional experiments are required to
+evaluate bottleneck migration after resource
+upgrades and under alternative traffic
+conditions.
+
+### 28.12. Reproducibility
+
+Execute the full baseline experiment:
+
+    python -m experiments.run_baseline
+
+Generated result files:
+
+- `results/tables/baseline_network.csv`
+- `results/tables/baseline_nodes.csv`
+- `results/tables/baseline_littles_law.csv`
+- `results/tables/baseline_verification.csv`
+
+The preliminary node analysis was conducted
+using the saved replication-level CSV files.
+Formal statistical summaries will be generated
+in the subsequent confidence interval stage.
