@@ -15,7 +15,7 @@ Modeling assumptions are documented in docs/assumptions.md.
 TIME_UNIT = "ms"
 
 OBSERVATION_TIME = 48000.0
-WARMUP_TIME = None
+WARMUP_TIME = 3000.0  # milliseconds
 
 NUM_REPLICATIONS = 8
 CONFIDENCE_LEVEL = 0.95

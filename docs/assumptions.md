@@ -1517,3 +1517,230 @@ Run the final integration verification:
 The integration verification script is located at:
 
 `experiments/verify_final_integration.py`
+
+---
+
+## 26. Warm-up Analysis and Initialization Bias
+
+### 26.1. Objective
+
+The network simulation is initialized with empty
+queues, idle servers, and no packets in the system.
+
+A warm-up period was introduced to reduce the
+influence of these artificial initial conditions
+on the subsequent performance measurements.
+
+Since the observation period represents
+time-varying peak-hour traffic, the warm-up
+analysis was conducted separately under a
+constant modest arrival rate.
+
+### 26.2. Pilot Experiment Design
+
+| Parameter | Value |
+|---|---|
+| Resource configuration | Baseline |
+| Number of replications | 20 |
+| Random seeds | 1000–1019 |
+| Pilot duration | 20,000 ms |
+| Sampling interval | 100 ms |
+| Arrival rate | 0.3 packets/ms |
+| Samples per replication | 201 |
+| Total samples | 4,020 |
+| CRN mode | Enabled |
+| Moving average window | 11 observations |
+
+The pilot experiment recorded the following
+instantaneous network states:
+
+- Total network population
+- Node-level population
+- Node-level queue length
+- Number of busy servers
+- Number of blocked servers
+- Server occupancy
+
+All data collection checks passed, and no missing
+values were observed.
+
+### 26.3. Welch's Method
+
+Welch's method was applied by calculating
+across-replication averages at each sampling
+time and smoothing the resulting trajectories
+using a centered moving average.
+
+The moving average window contained 11
+observations, corresponding to a span of
+1,000 ms between the first and last sampling
+points in a complete window.
+
+Shorter windows were used at the boundaries.
+
+The total network population was used as the
+primary stabilization indicator, while
+node-level population, queue length, and
+server occupancy were used as supplementary
+indicators.
+
+### 26.4. Visual Analysis
+
+The total network population approached a
+relatively stable level within the early
+portion of the pilot experiment.
+
+The smoothed network population generally
+fluctuated around approximately 5.4–6.1 packets
+after the initial transient period.
+
+Node-level population and server occupancy
+also fluctuated around relatively stable
+levels without persistent upward or downward
+trends.
+
+The observed server occupancy levels were
+consistent with the theoretical nominal
+utilization levels under modest traffic.
+
+#### Total Network Population
+
+![Network Population](../results/figures/warmup_network_population.png)
+
+#### Node Population
+
+![Node Population](../results/figures/warmup_node_population.png)
+
+#### Node Queue Length
+
+![Node Queue Length](../results/figures/warmup_node_queue_length.png)
+
+#### Server Occupancy
+
+![Server Occupancy](../results/figures/warmup_node_occupancy.png)
+
+### 26.5. Quantitative Evaluation
+
+The interval from 10 to 20 seconds was selected
+as a reference period for descriptive comparison.
+
+The reference mean network population was 5.7605.
+
+| Node | Reference Mean Population |
+|---|---:|
+| Node 1 | 1.2550 |
+| Node 2 | 0.6600 |
+| Node 3 | 0.6250 |
+| Node 4 | 0.8670 |
+| Node 5 | 0.8850 |
+| Node 6 | 0.3965 |
+| Node 7 | 1.0720 |
+
+The relative difference was calculated as:
+
+D = |Interval Mean - Reference Mean|
+    / Reference Mean × 100%
+
+| Interval (s) | Network Mean | Network Difference (%) | Mean Node Difference (%) | Max Node Difference (%) |
+|---|---:|---:|---:|---:|
+| 0–0.5 | 4.1700 | 27.6105 | 27.5296 | 35.5932 |
+| 0.5–1 | 5.4500 | 5.3902 | 15.9523 | 32.8000 |
+| 1–2 | 5.6200 | 2.4390 | 7.9727 | 15.9091 |
+| 2–3 | 5.9650 | 3.5500 | 5.8022 | 18.5372 |
+| 3–5 | 5.6975 | 1.0937 | 3.9037 | 8.4000 |
+| 5–10 | 5.6720 | 1.5363 | 4.3804 | 9.4578 |
+
+Both evaluated intervals after 3 seconds
+exhibited:
+
+- Network population differences below 2%.
+- Mean node population differences below 5%.
+- Maximum node population differences below 10%.
+
+These descriptive observations supported
+the selection of a conservative warm-up
+duration.
+
+### 26.6. Selected Warm-up Duration
+
+A warm-up duration of 3,000 ms was selected
+based on the combined visual and quantitative
+analysis.
+
+Although the total network population appeared
+to stabilize earlier, node-level population
+differences were also considered to reduce
+the potential influence of initialization
+bias across individual processing nodes.
+
+The selected warm-up duration was recorded
+in `src/config.py`.
+
+### 26.7. Final Experiment Timeline
+
+| Phase | Simulation Time |
+|---|---|
+| Warm-up | 0–3,000 ms |
+| Observation | 3,000–51,000 ms |
+| Peak arrival rate | 27,000 ms |
+| Arrival cutoff | 51,000 ms |
+| Drainage | After 51,000 ms |
+
+The arrival rate remains constant at
+0.3 packets/ms during warm-up.
+
+During the 48-second observation period,
+the arrival rate follows the specified
+squared-sine NHPP intensity function.
+
+Warm-up observations are excluded from
+performance measurements, while the network
+state is preserved at the observation boundary.
+
+### 26.8. Limitations
+
+The selected warm-up duration is an empirical
+choice rather than a mathematically proven
+convergence time.
+
+The interval comparisons are descriptive and
+do not constitute a formal stationarity or
+equivalence test.
+
+The comparison intervals have different
+lengths and therefore different levels of
+sampling variability.
+
+The pilot analysis was conducted using the
+baseline configuration under modest traffic.
+
+The appropriateness of the selected warm-up
+duration should be reconsidered if the
+initial traffic conditions change substantially.
+
+Instantaneous state samples should not be
+interpreted as exact time-weighted statistics.
+
+The time-varying observation period is not
+assumed to be stationary.
+
+### 26.9. Reproducibility
+
+Generate the pilot simulation data:
+
+    python -m experiments.warmup_analysis
+
+Generate Welch statistics and visualizations:
+
+    python -m experiments.plot_warmup_analysis
+
+Evaluate candidate warm-up intervals:
+
+    python -m experiments.evaluate_warmup
+
+Output tables:
+
+- `results/tables/warmup_pilot_samples.csv`
+- `results/tables/warmup_replication_means.csv`
+- `results/tables/warmup_welch_smoothed.csv`
+- `results/tables/warmup_interval_comparison.csv`
