@@ -884,3 +884,179 @@ Both behaviors were verified through unit tests.
   of the full event-driven transfer mechanism.
 - Blocking, unblocking, and packet conservation under
   finite-capacity conditions require further verification.
+
+## 23. Manufacturing Blocking Implementation and Verification
+
+### Blocking Policy
+
+The network implements blocking after service
+(BAS), also known as manufacturing blocking.
+
+When a packet completes service but its destination
+has no available capacity, the packet remains at
+its upstream server.
+
+The upstream server enters the BLOCKED state and
+cannot process another packet until the blocked
+packet is successfully transferred.
+
+Packets are not discarded due to finite capacity.
+
+### Unblocking Mechanism
+
+Blocked transfers are maintained in a separate
+FIFO queue for each destination.
+
+When a departure creates available downstream
+capacity, previously blocked packets are transferred
+in the order in which they became blocked.
+
+Unblocking is event-driven rather than based on
+periodic polling.
+
+The original routing destination is retained
+throughout the blocking period.
+
+### Timestamp Definitions
+
+Service completion time and actual departure time
+are recorded separately.
+
+    Blocking time = Departure time
+                    - Service completion time
+
+    Residence time = Waiting time
+                     + Service time
+                     + Blocking time
+
+### Blocking Probability
+
+Blocking probability is defined as:
+
+    Initially blocked transfer attempts
+    -----------------------------------
+    Total initial transfer attempts
+
+Successful unblocking does not count as an
+additional transfer attempt.
+
+### Deterministic Verification
+
+A small verification network was constructed
+with the following parameters:
+
+- Three simultaneous external arrivals
+- Deterministic CPU routing
+- One server at Node 3
+- Node 3 total capacity of one packet
+- Node 3 service time of 10 ms
+- Other service times of 1 ms
+
+| Packet | Completion (ms) | Departure (ms) | Blocking (ms) |
+|---|---:|---:|---:|
+| 1 | 2 | 2 | 0 |
+| 2 | 2 | 12 | 10 |
+| 3 | 3 | 22 | 19 |
+
+All observed blocking durations matched the
+manually calculated theoretical results.
+
+The blocking probability was 2/3, and all three
+packets successfully completed the network.
+
+The final simulation clock was 34 ms.
+
+FIFO unblocking and packet conservation were
+verified.
+
+### Unit Test Verification
+
+All 22 manufacturing blocking unit tests passed.
+
+All 179 project unit tests passed before finite
+buffer functionality was enabled by default.
+
+The tests covered:
+
+- Server state transitions
+- Blocked packet retention
+- FIFO unblocking
+- Service resumption
+- Blocking duration
+- Blocking probability
+- Capacity restrictions
+- Packet conservation
+- Timestamp consistency
+
+All 179 project unit tests also passed after
+finite buffer functionality was enabled by default.
+
+### Full Network Verification
+
+Finite buffer functionality is enabled by default.
+
+A preliminary full-network verification was
+conducted using the original baseline configuration.
+
+Experimental settings:
+
+- Seed: 42
+- Warm-up duration: 0 ms
+- Observation duration: 48,000 ms
+- Node 3 servers: 4
+- Node 3 total capacity: 15
+- Node 3 waiting capacity: 11
+
+| Metric | Result |
+|---|---:|
+| External arrivals | 28830 |
+| Observation departures | 28827 |
+| Remaining packets at observation end | 3 |
+| Throughput (packets/s) | 600.5625 |
+| Maximum Node 3 occupancy | 8 |
+| Maximum Node 3 queue length | 4 |
+| Maximum Node 2 blocked servers | 0 |
+| Transfer attempts to Node 3 | 25922 |
+| Blocked attempts to Node 3 | 0 |
+| Blocking probability | 0.0 |
+| Observation event-level checks | 170068 |
+| Final completed packets | 28830 |
+| Final remaining packets | 0 |
+| Mean latency (ms) | 739.1813 |
+| P99 latency (ms) | 2038.7104 |
+| Final simulation clock (ms) | 48007.5522 |
+| Total processed events | 170072 |
+
+Capacity restrictions and packet conservation
+were verified after every processed event,
+including the drain period.
+
+No blocking occurred during this replication.
+
+The maximum observed occupancy of Node 3 was
+eight packets, below its configured capacity
+of fifteen packets.
+
+The finite-capacity and unlimited-capacity
+models produced identical performance results
+under the same seed and arrival configuration.
+
+### Current Limitations
+
+- The interpretation of K = 15 as total system
+  capacity remains provisional.
+- FIFO unblocking is an adopted modeling policy.
+- Node 6 retains its direct routing to Node 7.
+- The implementation assumes an acyclic network.
+- The preliminary experiment uses one replication
+  without a warm-up period.
+- Blocking counters do not yet exclude warm-up
+  observations automatically.
+- Latency statistics include packets completed
+  during the drain period.
+- Network-level time-weighted statistics remain
+  to be integrated.
+- Zero observed blocking does not establish
+  that the true blocking probability is zero.
+- Preliminary results are not final baseline
+  performance estimates.

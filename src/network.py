@@ -28,6 +28,7 @@ from src.metrics import TimeWeightedStatistics
 from src.arrivals import NHPPArrivalGenerator
 from src.config import ARRIVAL_CONFIG, OBSERVATION_TIME
 from src.config import BUFFER_CAPACITY_MODE
+from collections import defaultdict, deque
 
 def resolve_queue_capacity(
     capacity,
@@ -82,7 +83,7 @@ class NetworkSimulation:
         seed=BASE_SEED,
         service_time_sampler=None,
         buffer_capacity_mode=BUFFER_CAPACITY_MODE,
-        enable_finite_buffer=False
+        enable_finite_buffer=True
     ):
         # Global simulation engine.
         self.engine = SimulationEngine()
@@ -117,6 +118,15 @@ class NetworkSimulation:
         self.enable_finite_buffer = enable_finite_buffer    
 
         self.initialize_nodes()
+
+        # Blocked upstream transfers by destination.
+        self.blocked_transfers = defaultdict(deque)
+
+        # Initial transfer attempts by destination.
+        self.transfer_attempts = defaultdict(int)
+
+        # Initially blocked transfer attempts.
+        self.blocked_attempts = defaultdict(int)
 
         # Packet management.
         self.packets = {}
@@ -390,8 +400,6 @@ class NetworkSimulation:
     # ==================================================
 
     def handle_service_completion(self, event):
-        """Complete service and transfer the packet."""
-
         current_time = self.engine.clock
 
         node_id = event.node_id
@@ -400,7 +408,6 @@ class NetworkSimulation:
 
         server = node.servers[event.server_id]
 
-        # Validate the completion event.
         if (
             server.state != ServerState.BUSY
             or server.packet is None
@@ -417,22 +424,26 @@ class NetworkSimulation:
 
         visit.service_completion_time = current_time
 
-        # Determine the downstream destination.
-        next_node = self.select_next_node(node_id)
+        destination = self.select_next_node(node_id)
 
-        # No blocking is applied at this stage.
-        visit.departure_time = current_time
+        self.transfer_attempts[destination] += 1
 
-        server.release()
+        if self.can_accept_packet(destination):
 
-        # Transfer the same packet to the next node.
-        self.enter_node(
-            packet,
-            next_node
-        )
+            self.transfer_packet(
+                node_id=node_id,
+                server=server,
+                destination=destination
+            )
 
-        # Process waiting packets at the upstream node.
-        self.start_next_service(node_id)
+        else:
+
+            self.block_transfer(
+                node_id=node_id,
+                server=server,
+                destination=destination
+            )
+
 
 
     def start_next_service(self, node_id):
@@ -514,3 +525,108 @@ class NetworkSimulation:
             )
 
         return self.nodes[node_id].can_accept()
+
+    def block_transfer(
+        self,
+        node_id,
+        server,
+        destination
+    ):
+        """Keep a completed packet at its upstream server."""
+
+        server.block(destination)
+
+        self.blocked_transfers[destination].append(
+            (node_id, server.server_id)
+        )
+
+        self.blocked_attempts[destination] += 1
+
+    def transfer_packet(
+        self,
+        node_id,
+        server,
+        destination
+    ):
+        """Transfer a packet and release its upstream server."""
+
+        if not self.can_accept_packet(destination):
+
+            raise RuntimeError(
+                "Destination cannot accept the packet."
+            )
+
+        packet = server.packet
+
+        if packet is None:
+
+            raise RuntimeError(
+                "No packet available for transfer."
+            )
+
+        packet.current_visit.departure_time = (
+            self.engine.clock
+        )
+
+        server.release()
+
+        self.enter_node(
+            packet,
+            destination
+        )
+
+        self.start_next_service(node_id)
+
+        # A departure may create space for a
+        # previously blocked upstream packet.
+        self.try_unblock(node_id)
+
+    def try_unblock(self, destination):
+        """Release blocked transfers in FIFO order."""
+
+        blocked_queue = self.blocked_transfers.get(
+            destination
+        )
+
+        if not blocked_queue:
+            return
+
+        while (
+            blocked_queue
+            and self.can_accept_packet(destination)
+        ):
+
+            node_id, server_id = blocked_queue.popleft()
+
+            server = self.nodes[node_id].servers[
+                server_id
+            ]
+
+            if (
+                server.state != ServerState.BLOCKED
+                or server.blocked_destination != destination
+                or server.packet is None
+            ):
+
+                raise RuntimeError(
+                    "Invalid blocked transfer."
+                )
+
+            self.transfer_packet(
+                node_id=node_id,
+                server=server,
+                destination=destination
+            )
+
+    def get_blocking_probability(self, destination=3):
+        """Return the fraction of initially blocked transfers."""
+
+        attempts = self.transfer_attempts[destination]
+
+        if attempts == 0:
+            return None
+
+        return (
+            self.blocked_attempts[destination]
+            / attempts
+        )
