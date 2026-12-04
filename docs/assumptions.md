@@ -308,3 +308,53 @@ implementation, or experimental validation:
 - Simultaneous event handling
 - Detailed performance metric definitions
 - Finite-window Little's Law verification
+
+## 15. Packet, Server, and Node Representation
+
+Each packet maintains its external arrival time,
+final departure time, and individual node visit records.
+
+For each processing node visit, four timestamps
+are recorded:
+
+- Node arrival time
+- Service start time
+- Service completion time
+- Node departure time
+
+These timestamps allow waiting time, service time,
+blocking time, and total node residence time
+to be calculated separately.
+
+Servers are represented using three mutually
+exclusive states:
+
+- IDLE: available for service.
+- BUSY: actively processing a packet.
+- BLOCKED: service is complete, but the packet
+  cannot be transferred to the downstream node.
+
+A blocked server retains its packet and cannot
+accept another packet until the transfer succeeds.
+
+Waiting queues follow a First-In-First-Out (FIFO)
+discipline. When multiple servers are available,
+the server with the lowest ID is selected.
+
+Nodes without explicitly specified buffer limits
+are modeled with unlimited waiting queues.
+
+The number of packets in a processing node includes
+waiting packets, packets receiving service,
+and packets held by blocked servers.
+
+Processing utilization and blocking fractions
+will be measured separately.
+
+The Node class represents queue capacity as the
+maximum number of waiting packets. The interpretation
+of Node 3's specified capacity (K = 15) remains
+subject to clarification.
+
+Node 8 is treated as a departure sink rather than
+a processing node with servers.
