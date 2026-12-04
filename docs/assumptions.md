@@ -463,3 +463,61 @@ were satisfied.
 
 This experiment is a preliminary integration check,
 not a statistical validation of the complete network.
+
+## 18. Statistical Verification Using an M/M/1 Queue
+
+The core discrete-event simulation engine was
+verified against the theoretical steady-state
+performance measures of an M/M/1 queue.
+
+### Experimental Configuration
+
+- Arrival rate: 0.4 packets/ms
+- Service rate: 0.5 packets/ms
+- Number of servers: 1
+- Queue discipline: FIFO
+- Queue capacity: Unlimited
+- Warm-up period: 10,000 ms
+- Observation period: 200,000 ms
+- Independent replications: 8
+- Random seeds: 42–49
+- Confidence level: 95%
+
+Time-weighted statistics were reset after the
+warm-up period without resetting the system state.
+
+Packet-level statistics were calculated using
+packets departing during the observation period.
+
+### Verification Results
+
+All seven theoretical performance measures fell
+within their corresponding 95% confidence intervals.
+
+Relative errors ranged from approximately 0.26%
+to 2.09%.
+
+Packet conservation was satisfied in all eight
+replications.
+
+Little's Law was also verified for both the
+average number in the system and the average
+queue length, with relative differences below
+0.003%.
+
+These results provide evidence that the core
+simulation logic and statistical collection
+methods are functioning consistently under
+the tested M/M/1 configuration.
+
+### Limitations
+
+The verification experiment uses a stationary
+single-node queueing system.
+
+The selected warm-up duration has not been
+independently assessed through convergence analysis.
+
+Network routing, nonstationary arrivals, finite
+buffers, and manufacturing blocking require
+additional verification.
