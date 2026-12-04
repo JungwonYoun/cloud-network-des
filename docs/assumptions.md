@@ -521,3 +521,39 @@ independently assessed through convergence analysis.
 Network routing, nonstationary arrivals, finite
 buffers, and manufacturing blocking require
 additional verification.
+
+## 19. Multi-Node Simulation Architecture
+
+The network simulation uses a centralized
+discrete-event simulation architecture.
+
+- A single global simulation clock.
+- A single global Future Event List (FEL).
+- Seven processing nodes with 22 servers in total.
+- Node 8 is represented as a logical sink.
+- Separate time-weighted statistics for each node.
+- Separate random number streams for service generation.
+- Independent configuration copies for each simulation.
+
+### Architecture Verification
+
+The initialization check confirmed that:
+
+- All seven processing nodes were initialized correctly.
+- All 22 servers were initially idle.
+- All queues were initially empty.
+- No packets were present in the system.
+- Service-time generation reproduced the previously
+  verified samples using random seed 42.
+
+### Current Implementation Limitations
+
+At this stage, all waiting queues are temporarily
+unlimited.
+
+Network routing, event handling, nonstationary
+arrivals, finite buffers, and manufacturing blocking
+will be implemented in subsequent stages.
+
+The initialization check does not constitute
+verification of the complete network behavior.
