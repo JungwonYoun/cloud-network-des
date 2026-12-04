@@ -2204,3 +2204,306 @@ The preliminary node analysis was conducted
 using the saved replication-level CSV files.
 Formal statistical summaries will be generated
 in the subsequent confidence interval stage.
+
+---
+
+## 29. Confidence Interval Estimation
+
+### 29.1. Objective
+
+Confidence intervals were calculated to quantify
+the statistical uncertainty associated with
+baseline performance estimates.
+
+The analysis was based on eight independent
+simulation replications rather than individual
+packet-level observations.
+
+### 29.2. Statistical Methodology
+
+Student's t confidence intervals were calculated
+using the following formula:
+
+$$
+\bar{X} \pm t_{1-\alpha/2,n-1}
+\frac{s}{\sqrt{n}}
+$$
+
+where:
+
+- $\bar{X}$ is the sample mean.
+- $s$ is the sample standard deviation.
+- $n$ is the number of independent replications.
+- $\alpha$ is the significance level.
+
+The statistical configuration was:
+
+| Parameter | Value |
+|---|---:|
+| Independent replications | 8 |
+| Confidence level | 95% |
+| Significance level | 0.05 |
+| Degrees of freedom | 7 |
+| t critical value | 2.364624 |
+
+The sample standard deviation was calculated
+using the sample variance denominator of n - 1.
+
+### 29.3. Reusable Statistical Analysis
+
+A reusable confidence interval function was
+implemented in `experiments/statistical_analysis.py`.
+
+The function calculates:
+
+- Sample size.
+- Sample mean.
+- Sample standard deviation.
+- Standard error.
+- Degrees of freedom.
+- Confidence level.
+- t critical value.
+- Lower and upper confidence limits.
+- Confidence interval half width.
+- Relative half width.
+- Minimum and maximum observations.
+- Zero-variance indicator.
+
+Relative half width was calculated as:
+
+$$
+\text{Relative Half Width}
+=
+\frac{\text{Half Width}}{|\bar{X}|}
+\times 100
+$$
+
+Relative half width is undefined when the
+sample mean is zero.
+
+### 29.4. Network-Level Confidence Intervals
+
+| Metric | Mean | Standard Deviation | Lower 95% CI | Upper 95% CI | Relative Half Width (%) |
+|---|---:|---:|---:|---:|---:|
+| Throughput (packets/s) | 599.848958 | 1.288579 | 598.771680 | 600.926237 | 0.179592 |
+| Mean latency (ms) | 804.210503 | 34.807118 | 775.111024 | 833.309982 | 3.618391 |
+| P99 latency (ms) | 2156.912571 | 91.067252 | 2080.778443 | 2233.046699 | 3.529773 |
+| Node 3 blocking probability | 0.0 | 0.0 | 0.0 | 0.0 | N/A |
+
+The theoretical average arrival rate of
+600 packets/s falls within the estimated
+throughput confidence interval.
+
+The three non-zero network-level performance
+metrics exhibited relative half widths below 4%.
+
+### 29.5. Node Utilization Confidence Intervals
+
+Utilization values are expressed as proportions.
+
+| Node | Mean | Lower 95% CI | Upper 95% CI | Relative Half Width (%) |
+|---|---:|---:|---:|---:|
+| 1 | 0.799862 | 0.798177 | 0.801547 | 0.210702 |
+| 2 | 0.598211 | 0.596515 | 0.599908 | 0.283555 |
+| 3 | 0.315132 | 0.314305 | 0.315958 | 0.262345 |
+| 4 | 0.350262 | 0.347627 | 0.352896 | 0.752106 |
+| 5 | 0.575555 | 0.572734 | 0.578375 | 0.490032 |
+| 6 | 0.599300 | 0.589457 | 0.609143 | 1.642408 |
+| 7 | 0.524913 | 0.524197 | 0.525629 | 0.136443 |
+
+Node 1 exhibited the highest estimated
+average utilization.
+
+### 29.6. Average Queue Length Confidence Intervals
+
+| Node | Mean | Lower 95% CI | Upper 95% CI | Relative Half Width (%) |
+|---|---:|---:|---:|---:|
+| 1 | 469.213013 | 451.461152 | 486.964875 | 3.783327 |
+| 2 | 0.546843 | 0.525749 | 0.567937 | 3.857412 |
+| 3 | 0.010779 | 0.010312 | 0.011247 | 4.337503 |
+| 4 | 0.015384 | 0.013927 | 0.016841 | 9.472800 |
+| 5 | 0.402493 | 0.380328 | 0.424658 | 5.506844 |
+| 6 | 1.021260 | 0.880284 | 1.162236 | 13.804161 |
+| 7 | 0.137768 | 0.134320 | 0.141216 | 2.502639 |
+
+The confidence interval for Node 1 was
+substantially higher than those of all
+other processing nodes.
+
+This provides additional descriptive
+evidence of severe congestion at Node 1.
+
+### 29.7. Mean Waiting Time Confidence Intervals
+
+All waiting times are expressed in milliseconds.
+
+| Node | Mean | Lower 95% CI | Upper 95% CI | Relative Half Width (%) |
+|---|---:|---:|---:|---:|
+| 1 | 782.257509 | 753.250568 | 811.264449 | 3.708106 |
+| 2 | 0.911649 | 0.877451 | 0.945848 | 3.751317 |
+| 3 | 0.019965 | 0.019133 | 0.020798 | 4.168911 |
+| 4 | 0.047498 | 0.043057 | 0.051939 | 9.350164 |
+| 5 | 1.863070 | 1.763263 | 1.962878 | 5.357153 |
+| 6 | 17.002922 | 14.841946 | 19.163898 | 12.709440 |
+| 7 | 0.229668 | 0.223987 | 0.235350 | 2.473787 |
+
+Node 1 exhibited substantially greater
+queueing delay than all other nodes.
+
+Node 6 exhibited the second-highest mean
+waiting time and relatively greater
+statistical uncertainty.
+
+### 29.8. Mean Residence Time Confidence Intervals
+
+All residence times are expressed in milliseconds.
+
+| Node | Mean | Lower 95% CI | Upper 95% CI | Relative Half Width (%) |
+|---|---:|---:|---:|---:|
+| 1 | 786.258148 | 757.246524 | 815.269771 | 3.689834 |
+| 2 | 2.906320 | 2.870660 | 2.941981 | 1.227009 |
+| 3 | 2.354886 | 2.351116 | 2.358655 | 0.160084 |
+| 4 | 5.455089 | 5.426153 | 5.484025 | 0.530440 |
+| 5 | 9.856365 | 9.743068 | 9.969662 | 1.149476 |
+| 6 | 26.997011 | 24.831289 | 29.162733 | 8.022082 |
+| 7 | 3.729944 | 3.720422 | 3.739466 | 0.255293 |
+
+### 29.9. Statistical Precision
+
+The relative half widths of the three non-zero
+network-level performance metrics were:
+
+| Metric | Relative Half Width (%) |
+|---|---:|
+| Throughput | 0.179592 |
+| Mean latency | 3.618391 |
+| P99 latency | 3.529773 |
+
+Node 6 exhibited relatively greater uncertainty
+in its queue length and waiting time estimates.
+
+| Metric | Relative Half Width (%) |
+|---|---:|
+| Node 6 average queue length | 13.804161 |
+| Node 6 mean waiting time | 12.709440 |
+
+The original eight-replication design was
+retained for subsequent experiments.
+
+This decision was based on the observed
+precision of the primary performance metrics
+and the required experimental design.
+
+It does not establish that eight replications
+are sufficient for every performance metric.
+
+### 29.10. Zero-Variance Metrics
+
+A total of 15 metrics exhibited zero sample
+variance:
+
+- Node 3 blocking probability.
+- Mean blocking time at all seven processing nodes.
+- Blocking fraction at all seven processing nodes.
+
+All observed values for these metrics were zero.
+
+Consequently, the Student's t formula produced
+degenerate intervals of [0, 0].
+
+These intervals should not be interpreted as
+evidence that the underlying blocking probability
+or expected blocking time is necessarily zero.
+
+The corresponding relative half widths were
+stored as missing values because division by
+a zero mean is undefined.
+
+### 29.11. Statistical Verification
+
+All 67 confidence intervals were independently
+checked against the corresponding SciPy
+statistical calculations.
+
+| Verification Item | Result |
+|---|---|
+| Confidence intervals verified | 67/67 |
+| Sample sizes | PASS |
+| Degrees of freedom | PASS |
+| Sample statistics | PASS |
+| SciPy reference comparison | PASS |
+| Confidence interval consistency | PASS |
+| Relative half width | PASS |
+| Zero-variance intervals | 15 |
+| Expected missing values | 15 |
+| Unexpected missing values | 0 |
+| Negative lower bounds | 0 |
+| Proportion intervals outside [0, 1] | 0 |
+
+All statistical verification checks passed.
+
+Zero-variance intervals were verified separately
+because the standard t-interval implementation
+may not return meaningful bounds when the
+standard error is zero.
+
+No confidence interval required physical
+range adjustment.
+
+### 29.12. Statistical Output Files
+
+| Output File | Rows | Columns |
+|---|---:|---:|
+| baseline_network_ci.csv | 4 | 17 |
+| baseline_nodes_ci.csv | 63 | 19 |
+| Total confidence intervals | 67 | - |
+
+The node-level output includes nine
+performance metrics for each of the seven
+processing nodes.
+
+### 29.13. Limitations
+
+The confidence intervals are individual
+95% confidence intervals rather than
+simultaneous confidence intervals.
+
+The Student's t methodology assumes independent
+replication-level observations and is exact
+under normally distributed observations.
+
+With only eight replications, evidence
+supporting the normality assumption is limited.
+
+The reported P99 latency estimates represent
+the expected replication-level P99 rather
+than the percentile of pooled packet data.
+
+Non-overlapping confidence intervals provide
+descriptive evidence of performance differences
+but are not a substitute for formal paired
+hypothesis testing.
+
+Resource allocation alternatives will be
+compared using common random numbers and
+paired statistical tests in subsequent experiments.
+
+### 29.14. Reproducibility
+
+Execute the baseline statistical analysis:
+
+    python -m experiments.analyze_baseline
+
+Required input files:
+
+- `results/tables/baseline_network.csv`
+- `results/tables/baseline_nodes.csv`
+
+Generated output files:
+
+- `results/tables/baseline_network_ci.csv`
+- `results/tables/baseline_nodes_ci.csv`
+
+Statistical analysis is performed using the
+saved replication-level results without
+rerunning the simulation.
