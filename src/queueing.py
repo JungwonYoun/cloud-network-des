@@ -19,6 +19,7 @@ from src.distributions import (
     RandomStreams,
     sample_service_time
 )
+from src.metrics import TimeWeightedStatistics
 
 
 class SingleNodeSimulation:
@@ -32,6 +33,9 @@ class SingleNodeSimulation:
     ):
 
         self.engine = SimulationEngine()
+        self.metrics = TimeWeightedStatistics(
+            start_time=self.engine.clock
+            )
 
         self.node_config = node_config
 
@@ -64,6 +68,22 @@ class SingleNodeSimulation:
             self.handle_service_completion
         )
 
+    def update_time_weighted_statistics(
+        self,
+        current_time=None
+    ):
+        """Accumulate statistics before state changes."""
+
+        if current_time is None:
+            current_time = self.engine.clock
+        
+        self.metrics.update(
+            current_time=current_time,
+            queue_length=self.node.queue_length,
+            number_in_system=self.node.number_in_system,
+            busy_servers=self.node.busy_servers,
+            blocked_servers=0
+        )
 
     # ==================================================
     # 1. ARRIVAL SCHEDULING
@@ -92,6 +112,8 @@ class SingleNodeSimulation:
 
     def handle_arrival(self, event):
         """Process an arriving packet."""
+
+        self.update_time_weighted_statistics()
 
         current_time = self.engine.clock
 
@@ -184,6 +206,8 @@ class SingleNodeSimulation:
     def handle_service_completion(self, event):
         """Complete service and release the packet."""
 
+        self.update_time_weighted_statistics()
+
         current_time = self.engine.clock
 
         server = self.node.servers[event.server_id]
@@ -239,9 +263,19 @@ class SingleNodeSimulation:
     # ==================================================
 
     def run(self, until=None):
-        """Run the underlying simulation engine."""
-
+        """Run the simulation and finalize statistics."""
+        
         self.engine.run(until=until)
+        
+        end_time = (
+            self.engine.clock
+            if until is None
+            else until
+        )
+        
+        self.update_time_weighted_statistics(
+            current_time=end_time
+        )
 
 
     # ==================================================
@@ -287,3 +321,18 @@ class SingleNodeSimulation:
             "mean_service_time": mean_service_time,
             "mean_residence_time": mean_residence_time
         }
+
+    def reset_statistics(self):
+        """Reset time-weighted statistics after warm-up."""
+        
+        self.update_time_weighted_statistics()
+        self.metrics.reset(
+            current_time=self.engine.clock
+        )
+        
+    def get_time_weighted_statistics(self):
+        """Return time-weighted performance metrics."""
+        
+        return self.metrics.get_statistics(
+            num_servers=self.node_config["servers"]
+        )

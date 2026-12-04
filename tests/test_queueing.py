@@ -335,3 +335,122 @@ def test_random_service_time_integration():
         assert visit.residence_time == pytest.approx(
             visit.waiting_time + visit.service_time
         )
+# ==================================================
+# TIME-WEIGHTED STATISTICS INTEGRATION
+# ==================================================
+
+def test_time_weighted_statistics_integration():
+
+    service_times = iter([4.0, 3.0, 2.0])
+
+    simulation = SingleNodeSimulation(
+        node_id=1,
+        node_config={"servers": 1},
+        seed=42,
+        service_time_sampler=lambda: next(service_times)
+    )
+
+    simulation.schedule_arrival(0.0)
+    simulation.schedule_arrival(1.0)
+    simulation.schedule_arrival(5.0)
+
+    simulation.run()
+
+    stats = simulation.get_time_weighted_statistics()
+
+    assert stats["observation_time"] == 9.0
+
+    assert stats["average_queue_length"] == (
+        pytest.approx(5 / 9)
+    )
+
+    assert stats["average_number_in_system"] == (
+        pytest.approx(14 / 9)
+    )
+
+    assert stats["utilization"] == (
+        pytest.approx(1.0)
+    )
+
+
+def test_statistics_at_fixed_end_time():
+
+    simulation = create_simulation(
+        num_servers=1,
+        service_time=4.0
+    )
+
+    simulation.schedule_arrival(0.0)
+
+    simulation.run(until=10.0)
+
+    stats = simulation.get_time_weighted_statistics()
+
+    assert simulation.engine.clock == 10.0
+
+    assert stats["observation_time"] == 10.0
+
+    assert stats["average_queue_length"] == 0.0
+
+    assert stats["average_number_in_system"] == (
+        pytest.approx(0.4)
+    )
+
+    assert stats["utilization"] == (
+        pytest.approx(0.4)
+    )
+
+
+def test_statistics_reset_preserves_system():
+
+    simulation = create_simulation(
+        num_servers=1,
+        service_time=4.0
+    )
+
+    simulation.schedule_arrival(0.0)
+    simulation.schedule_arrival(1.0)
+
+    simulation.run(until=2.0)
+
+    simulation.reset_statistics()
+
+    assert simulation.node.queue_length == 1
+    assert simulation.node.busy_servers == 1
+
+    assert simulation.metrics.start_time == 2.0
+    assert simulation.metrics.queue_area == 0.0
+    assert simulation.metrics.busy_area == 0.0
+
+    simulation.run(until=8.0)
+
+    stats = simulation.get_time_weighted_statistics()
+
+    assert stats["observation_time"] == 6.0
+
+    assert stats["average_queue_length"] == (
+        pytest.approx(2 / 6)
+    )
+
+    assert stats["average_number_in_system"] == (
+        pytest.approx(8 / 6)
+    )
+
+    assert stats["utilization"] == (
+        pytest.approx(1.0)
+    )
+
+
+def test_empty_system_fixed_observation():
+
+    simulation = create_simulation()
+
+    simulation.run(until=10.0)
+
+    stats = simulation.get_time_weighted_statistics()
+
+    assert simulation.engine.clock == 10.0
+    assert stats["observation_time"] == 10.0
+    assert stats["average_queue_length"] == 0.0
+    assert stats["average_number_in_system"] == 0.0
+    assert stats["utilization"] == 0.0
