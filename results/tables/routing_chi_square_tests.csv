@@ -1,0 +1,4 @@
+experiment,sample_size,chi_square,degrees_of_freedom,p_value,reject_null
+Node 2 Routing,100000,0.04011111111111111,1,0.8412634918656803,False
+Node 3 Routing,89981,0.339301259895596,1,0.5602328258592473,False
+End-to-End Paths,100000,0.37934074074074076,2,0.8272317691082485,False
