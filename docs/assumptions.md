@@ -1,0 +1,184 @@
+# Simulation Assumptions and Modeling Decisions
+
+This document records the assumptions and modeling
+decisions used in the simulation. These assumptions
+supplement the instructor-provided project specification.
+
+## 1. Time Representation
+
+- All simulation times are expressed in milliseconds.
+- The observation period is 48,000 milliseconds.
+- The simulation clock advances according to scheduled
+  events rather than fixed time increments.
+
+## 2. Queue Discipline
+
+- All processing nodes follow a First In, First Out
+  (FIFO) queue discipline.
+- Service is non-preemptive.
+- Servers within the same node are assumed to be
+  statistically identical.
+
+## 3. Queue Capacity
+
+- Nodes 1, 2, 4, 5, 6, and 7 have unlimited queues.
+- Node 3 has a finite capacity parameter of K = 15.
+- Node 8 is a sink and has no processing queue.
+
+### Node 3 Capacity Interpretation
+
+The provisional baseline interpretation is that K = 15
+represents the total system capacity, including packets
+waiting in the queue and packets receiving service.
+
+This interpretation follows standard Kendall notation.
+
+However, the project specification also describes K
+as a memory buffer limit. Therefore, waiting-buffer-only
+capacity will be supported as an alternative interpretation.
+
+This decision remains subject to instructor clarification.
+
+## 4. Transmission Delay
+
+- Transmission delays between nodes are assumed to be zero.
+- A packet can enter its destination node immediately
+  after completing service, provided capacity is available.
+- End-to-end latency includes queueing, service,
+  and blocking times.
+
+## 5. Service Time Distributions
+
+- Service times are generated from the distributions
+  specified in the project description.
+- Service-time samples are assumed to be independent
+  across packets and nodes within each replication.
+
+### Node 1 Log-normal Parameters
+
+The specified values of 4.0 ms and 1.2 ms are provisionally
+interpreted as the arithmetic mean and standard deviation
+of the service time.
+
+These values will be converted into log-space parameters
+before generating log-normal random variates.
+
+This interpretation remains subject to instructor
+clarification.
+
+## 6. Manufacturing Blocking
+
+Blocking After Service (BAS) is used.
+
+When a packet completes service at an upstream node
+but Node 3 has no available capacity:
+
+1. The packet remains at the upstream server.
+2. The server enters the BLOCKED state.
+3. The server cannot process another packet.
+4. The packet is transferred when capacity becomes available.
+5. The upstream server is released after successful transfer.
+
+Blocked transfer requests are handled in FIFO order.
+
+No packets are discarded because of buffer congestion.
+
+Server states are classified as:
+
+- IDLE
+- BUSY
+- BLOCKED
+
+Processing utilization, blocked-time fraction, and
+total server occupancy will be recorded separately.
+
+## 7. Network Routing
+
+- Routing probabilities follow the project specification.
+- Routing decisions are independent across packets.
+- Node 6 forwards packets directly to Node 7.
+
+The specification mentions Security Quarantine in the
+description of upstream blocking at Node 3. However,
+the explicit routing description directs Node 6 to Node 7.
+
+The provisional model follows the explicit routing
+description. Therefore, Node 3 directly blocks only
+servers attempting transfers from Node 2.
+
+## 8. External Arrival Process
+
+External arrivals follow a Non-Homogeneous Poisson
+Process (NHPP).
+
+Following the instructor's clarification on
+November 23, 2026, the observation period represents
+a compressed peak-hour traffic pattern:
+
+Modest traffic -> High traffic -> Modest traffic
+
+A squared-sine arrival rate function is proposed
+for the baseline traffic model.
+
+Minimum and peak arrival rates will be determined
+based on theoretical processing capacities and
+experimental requirements.
+
+Sensitivity analysis will evaluate how changes in
+arrival parameters affect the simulation conclusions.
+
+## 9. Warm-up Period
+
+- The simulation starts with empty queues and idle servers.
+- Constant modest traffic is proposed during warm-up.
+- The warm-up duration will be determined experimentally
+  using Welch's method.
+- Warm-up statistics are excluded from the final
+  observation-period performance estimates.
+- Queue contents and server states are preserved
+  at the end of warm-up.
+
+## 10. Simulation Termination
+
+The observation period lasts 48,000 milliseconds
+after warm-up.
+
+External arrivals stop at the end of the observation period.
+
+A drain period is proposed to complete remaining packets
+and avoid excluding long-latency packets from the
+latency analysis.
+
+Throughput and time-average statistics are measured
+during the observation period.
+
+Latency statistics are calculated for packets arriving
+during the observation period, including those completing
+during the drain period.
+
+Finite-window effects in Little's Law verification
+will be addressed during statistics implementation.
+
+## 11. Randomness and Replications
+
+- Each experimental scenario uses eight independent
+  replications.
+- Random seeds are recorded for reproducibility.
+- Separate random number streams are used for arrival,
+  service, and routing processes.
+- Common Random Numbers (CRN) are used when comparing
+  alternative resource allocation configurations.
+
+## 12. Open Decisions
+
+The following items require further clarification,
+implementation, or experimental validation:
+
+- Node 3 capacity interpretation
+- Node 1 log-normal parameter interpretation
+- Node 6 routing and blocking inconsistency
+- Minimum and peak arrival rates
+- Warm-up duration
+- Simultaneous event handling
+- Detailed performance metric definitions
+- Finite-window Little's Law verification
