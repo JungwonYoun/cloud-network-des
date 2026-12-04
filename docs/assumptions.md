@@ -234,7 +234,30 @@ will be addressed during statistics implementation.
 - Common Random Numbers (CRN) are used when comparing
   alternative resource allocation configurations.
 
-## 12. Open Decisions
+## 12. Event Scheduling and Tie-breaking Rules
+
+The Future Event List (FEL) is implemented using
+a min-heap priority queue.
+
+Events are processed according to the following
+order:
+
+1. Earliest scheduled event time.
+2. Service completion before arrival when event
+   times are identical.
+3. Insertion order when both event time and
+   event priority are identical.
+
+Service completion is distinguished from actual
+departure because manufacturing blocking may
+prevent a completed packet from immediately
+leaving its current node.
+
+The tie-breaking rule is a modeling decision
+adopted to ensure consistent and reproducible
+event processing.
+
+## 13. Open Decisions
 
 The following items require further clarification,
 implementation, or experimental validation:
