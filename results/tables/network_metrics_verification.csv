@@ -1,0 +1,2 @@
+seed,warmup_time_ms,observation_time_ms,observation_arrivals,observation_departures,initial_population,final_population,arrival_rate_packets_per_second,throughput_packets_per_second,mean_latency_ms,p99_latency_ms,latency_sample_size,incomplete_observation_packets,blocking_probability_node3,packet_conservation_passed
+42,0.0,48000.0,28830,28827,0,3,600.625,600.5625,739.1812563384534,2038.710369396735,28830,0,0.0,True

@@ -29,6 +29,8 @@ from src.arrivals import NHPPArrivalGenerator
 from src.config import ARRIVAL_CONFIG, OBSERVATION_TIME
 from src.config import BUFFER_CAPACITY_MODE
 from collections import defaultdict, deque
+import numpy as np
+
 
 def resolve_queue_capacity(
     capacity,
@@ -127,6 +129,13 @@ class NetworkSimulation:
 
         # Initially blocked transfer attempts.
         self.blocked_attempts = defaultdict(int)
+
+        # Observation period information.
+        self.observation_start = None
+        self.observation_end = None
+
+        # Saved observation-period statistics.
+        self.observation_snapshot = None
 
         # Packet management.
         self.packets = {}
@@ -313,6 +322,10 @@ class NetworkSimulation:
 
         current_time = self.engine.clock
 
+        self.update_time_weighted_statistics(
+            current_time
+        )
+
         packet = Packet(
             packet_id=event.packet_id,
             arrival_time=current_time
@@ -402,6 +415,10 @@ class NetworkSimulation:
     def handle_service_completion(self, event):
         current_time = self.engine.clock
 
+        self.update_time_weighted_statistics(
+            current_time
+        )
+
         node_id = event.node_id
 
         node = self.nodes[node_id]
@@ -475,6 +492,8 @@ class NetworkSimulation:
         """Run the network simulation."""
 
         self.engine.run(until=until)
+
+        self.update_time_weighted_statistics()
 
     # NHPP Generator
     def schedule_nhpp_arrivals(
@@ -630,3 +649,715 @@ class NetworkSimulation:
             self.blocked_attempts[destination]
             / attempts
         )
+
+    def update_time_weighted_statistics(
+        self,
+        current_time=None
+    ):
+        """Update time-weighted statistics for all nodes."""
+
+        if current_time is None:
+
+            current_time = self.engine.clock
+
+        for node_id, node in self.nodes.items():
+
+            self.metrics[node_id].update(
+                current_time=current_time,
+                queue_length=node.queue_length,
+                number_in_system=node.number_in_system,
+                busy_servers=node.busy_servers,
+                blocked_servers=node.blocked_servers
+            )
+
+    def get_node_time_weighted_statistics(
+        self,
+        node_id
+    ):
+        """Return time-weighted statistics for one node."""
+
+        if node_id not in self.nodes:
+
+            raise ValueError(
+                f"Invalid processing node: {node_id}"
+            )
+
+        self.update_time_weighted_statistics()
+
+        return self.metrics[node_id].get_statistics(
+            num_servers=self.nodes[node_id].num_servers
+        )
+
+    def get_all_node_time_weighted_statistics(self):
+        """Return time-weighted statistics for all nodes."""
+
+        self.update_time_weighted_statistics()
+
+        return {
+            node_id: self.metrics[node_id].get_statistics(
+                num_servers=node.num_servers
+            )
+            for node_id, node in self.nodes.items()
+        }
+
+    def reset_statistics(self):
+        """Reset statistics without changing network state."""
+
+        current_time = self.engine.clock
+
+        self.update_time_weighted_statistics(
+            current_time
+        )
+
+        for metrics in self.metrics.values():
+
+            metrics.reset(current_time)
+
+        self.transfer_attempts.clear()
+
+        self.blocked_attempts.clear()
+
+    def run_observation(
+        self,
+        warmup_time,
+        observation_time,
+        drain=True
+    ):
+        """Run warm-up, observation, and optional draining."""
+
+        if (
+            not math.isfinite(warmup_time)
+            or warmup_time < 0
+        ):
+
+            raise ValueError("Invalid warm-up time.")
+
+        if (
+            not math.isfinite(observation_time)
+            or observation_time <= 0
+        ):
+
+            raise ValueError("Invalid observation time.")
+
+        if (
+            self.engine.clock != 0.0
+            or self.arrival_count != 0
+            or self.observation_snapshot is not None
+        ):
+
+            raise RuntimeError(
+                "Observation requires a fresh simulation."
+            )
+
+        self.observation_start = float(warmup_time)
+
+        self.observation_end = (
+            self.observation_start
+            + float(observation_time)
+        )
+
+        # Phase 1: Warm-up.
+        # Process only events strictly before the
+        # observation start.
+        while not self.engine.fel.is_empty():
+
+            event = self.engine.fel.peek()
+
+            if event.time >= self.observation_start:
+                break
+
+            self.engine.process_next_event()
+
+        self.update_time_weighted_statistics(
+            self.observation_start
+        )
+
+        self.engine.clock = self.observation_start
+
+        self.reset_statistics()
+
+        initial_arrivals = self.arrival_count
+
+        initial_departures = len(
+            self.completed_packets
+        )
+
+        initial_population = self.number_in_system
+
+        # Phase 2: Observation.
+        # Use the half-open interval [start, end).
+        while not self.engine.fel.is_empty():
+
+            event = self.engine.fel.peek()
+
+            if event.time >= self.observation_end:
+                break
+
+            self.engine.process_next_event()
+
+        self.update_time_weighted_statistics(
+            self.observation_end
+        )
+
+        self.engine.clock = self.observation_end
+
+        # Save statistics before draining.
+        self.observation_snapshot = {
+            "start_time": self.observation_start,
+            "end_time": self.observation_end,
+            "duration": float(observation_time),
+
+            "arrivals": (
+                self.arrival_count
+                - initial_arrivals
+            ),
+
+            "departures": (
+                len(self.completed_packets)
+                - initial_departures
+            ),
+
+            "initial_population": initial_population,
+
+            "final_population": self.number_in_system,
+
+            "node_statistics": (
+                self.get_all_node_time_weighted_statistics()
+            ),
+
+            "transfer_attempts": dict(
+                self.transfer_attempts
+            ),
+
+            "blocked_attempts": dict(
+                self.blocked_attempts
+            )
+        }
+
+        # Phase 3: Drain.
+        if drain:
+
+            self.run()
+
+        return deepcopy(self.observation_snapshot)
+
+    # Observation 중 도착한 Packet 추출
+    def get_observation_packets(self):
+        """Return packets arriving during the observation period."""
+
+        if self.observation_snapshot is None:
+
+            raise RuntimeError(
+                "Observation has not been completed."
+            )
+
+        return [
+            packet
+            for packet in self.packets.values()
+            if (
+                self.observation_start
+                <= packet.arrival_time
+                < self.observation_end
+            )
+        ]
+
+    # Observation Blocking Probability 계산
+    def get_observation_blocking_probability(
+        self,
+        destination=3
+    ):
+        """Return blocking probability during observation."""
+
+        if self.observation_snapshot is None:
+
+            raise RuntimeError(
+                "Observation has not been completed."
+            )
+
+        attempts = self.observation_snapshot[
+            "transfer_attempts"
+        ].get(destination, 0)
+
+        blocked = self.observation_snapshot[
+            "blocked_attempts"
+        ].get(destination, 0)
+
+        if attempts == 0:
+
+            return None
+
+        return blocked / attempts
+
+    # Network Performance Metrics 계산
+    def get_network_performance_metrics(self):
+        """Calculate observation-period network metrics."""
+
+        if self.observation_snapshot is None:
+
+            raise RuntimeError(
+                "Observation has not been completed."
+            )
+
+        snapshot = self.observation_snapshot
+
+        duration = snapshot["duration"]
+
+        observation_packets = (
+            self.get_observation_packets()
+        )
+
+        completed_observation_packets = [
+            packet
+            for packet in observation_packets
+            if packet.departure_time is not None
+        ]
+
+        incomplete_packets = (
+            len(observation_packets)
+            - len(completed_observation_packets)
+        )
+
+        # Avoid biased latency estimates caused
+        # by unfinished observation packets.
+        if incomplete_packets > 0:
+
+            mean_latency = None
+            p99_latency = None
+
+        elif completed_observation_packets:
+
+            latencies = [
+                packet.latency
+                for packet in completed_observation_packets
+            ]
+
+            mean_latency = float(
+                np.mean(latencies)
+            )
+
+            p99_latency = float(
+                np.percentile(latencies, 99)
+            )
+
+        else:
+
+            mean_latency = None
+            p99_latency = None
+
+        throughput = (
+            snapshot["departures"]
+            / duration
+            * 1000.0
+        )
+
+        arrival_rate = (
+            snapshot["arrivals"]
+            / duration
+            * 1000.0
+        )
+
+        conservation_passed = (
+            snapshot["initial_population"]
+            + snapshot["arrivals"]
+            == snapshot["departures"]
+            + snapshot["final_population"]
+        )
+
+        return {
+            "observation_time_ms": duration,
+
+            "observation_arrivals": (
+                snapshot["arrivals"]
+            ),
+
+            "observation_departures": (
+                snapshot["departures"]
+            ),
+
+            "initial_population": (
+                snapshot["initial_population"]
+            ),
+
+            "final_population": (
+                snapshot["final_population"]
+            ),
+
+            "arrival_rate_packets_per_second": (
+                arrival_rate
+            ),
+
+            "throughput_packets_per_second": (
+                throughput
+            ),
+
+            "mean_latency_ms": mean_latency,
+
+            "p99_latency_ms": p99_latency,
+
+            "latency_sample_size": len(
+                completed_observation_packets
+            ),
+
+            "incomplete_observation_packets": (
+                incomplete_packets
+            ),
+
+            "blocking_probability_node3": (
+                self.get_observation_blocking_probability(3)
+            ),
+
+            "packet_conservation_passed": (
+                conservation_passed
+            )
+        }
+
+    def get_node_visits(self, node_id):
+        """Return all recorded visits to a processing node."""
+
+        if node_id not in self.nodes:
+
+            raise ValueError(
+                f"Invalid processing node: {node_id}"
+            )
+
+        return [
+            visit
+            for packet in self.packets.values()
+            for visit in packet.visits
+            if visit.node_id == node_id
+        ]
+
+    def get_node_performance_metrics(self, node_id):
+        """Calculate observation-period metrics for one node."""
+
+        if self.observation_snapshot is None:
+
+            raise RuntimeError(
+                "Observation has not been completed."
+            )
+
+        if node_id not in self.nodes:
+
+            raise ValueError(
+                f"Invalid processing node: {node_id}"
+            )
+
+        start = self.observation_start
+        end = self.observation_end
+
+        duration = self.observation_snapshot["duration"]
+
+        visits = self.get_node_visits(node_id)
+
+        # Visits arriving during observation.
+        observation_arrivals = [
+            visit
+            for visit in visits
+            if start <= visit.arrival_time < end
+        ]
+
+        # Visits departing during observation.
+        observation_departures = [
+            visit
+            for visit in visits
+            if (
+                visit.departure_time is not None
+                and start <= visit.departure_time < end
+            )
+        ]
+
+        # Completed visits from the arrival cohort.
+        completed_visits = [
+            visit
+            for visit in observation_arrivals
+            if visit.departure_time is not None
+        ]
+
+        incomplete_visits = (
+            len(observation_arrivals)
+            - len(completed_visits)
+        )
+
+        mean_waiting_time = None
+        mean_service_time = None
+        mean_blocking_time = None
+        mean_residence_time = None
+
+        # Calculate duration metrics only when
+        # the entire arrival cohort is completed.
+        if completed_visits and incomplete_visits == 0:
+
+            mean_waiting_time = float(
+                np.mean([
+                    visit.waiting_time
+                    for visit in completed_visits
+                ])
+            )
+
+            mean_service_time = float(
+                np.mean([
+                    visit.service_time
+                    for visit in completed_visits
+                ])
+            )
+
+            mean_blocking_time = float(
+                np.mean([
+                    visit.blocking_time
+                    for visit in completed_visits
+                ])
+            )
+
+            mean_residence_time = float(
+                np.mean([
+                    visit.residence_time
+                    for visit in completed_visits
+                ])
+            )
+
+        time_weighted = self.observation_snapshot[
+            "node_statistics"
+        ][node_id]
+
+        return {
+            "node_id": node_id,
+
+            "node_name": self.node_config[node_id]["name"],
+
+            "num_servers": self.nodes[node_id].num_servers,
+
+            "observation_time_ms": duration,
+
+            "arrivals": len(observation_arrivals),
+
+            "departures": len(observation_departures),
+
+            "arrival_rate_packets_per_second": (
+                len(observation_arrivals)
+                / duration
+                * 1000.0
+            ),
+
+            "throughput_packets_per_second": (
+                len(observation_departures)
+                / duration
+                * 1000.0
+            ),
+
+            "mean_waiting_time_ms": mean_waiting_time,
+
+            "mean_service_time_ms": mean_service_time,
+
+            "mean_blocking_time_ms": mean_blocking_time,
+
+            "mean_residence_time_ms": mean_residence_time,
+
+            "visit_sample_size": len(completed_visits),
+
+            "incomplete_visits": incomplete_visits,
+
+            "average_queue_length": (
+                time_weighted["average_queue_length"]
+            ),
+
+            "average_number_in_system": (
+                time_weighted["average_number_in_system"]
+            ),
+
+            "utilization": (
+                time_weighted["utilization"]
+            ),
+
+            "blocking_fraction": (
+                time_weighted["blocking_fraction"]
+            ),
+
+            "server_occupancy": (
+                time_weighted["server_occupancy"]
+            )
+        }
+
+    def get_all_node_performance_metrics(self):
+        """Return performance metrics for all processing nodes."""
+
+        return {
+            node_id: self.get_node_performance_metrics(
+                node_id
+            )
+            for node_id in self.nodes
+        }
+
+    def calculate_observed_duration(
+        self,
+        start_time,
+        end_time
+    ):
+        """Calculate the overlap with the observation window."""
+
+        if self.observation_snapshot is None:
+
+            raise RuntimeError(
+                "Observation has not been completed."
+            )
+
+        if start_time is None:
+
+            return 0.0
+
+        if end_time is None:
+
+            end_time = self.observation_end
+
+        overlap_start = max(
+            start_time,
+            self.observation_start
+        )
+
+        overlap_end = min(
+            end_time,
+            self.observation_end
+        )
+
+        return max(
+            0.0,
+            overlap_end - overlap_start
+        )
+
+    def verify_littles_law(self, node_id):
+        """Verify conventional and finite-window Little's Law."""
+
+        stats = self.get_node_performance_metrics(
+            node_id
+        )
+
+        duration = stats["observation_time_ms"]
+
+        # Convert packets/s to packets/ms.
+        arrival_rate = (
+            stats["arrival_rate_packets_per_second"]
+            / 1000.0
+        )
+
+        observed_l = stats["average_number_in_system"]
+
+        observed_lq = stats["average_queue_length"]
+
+        mean_w = stats["mean_residence_time_ms"]
+
+        mean_wq = stats["mean_waiting_time_ms"]
+
+        # Conventional Little's Law.
+        conventional_l = (
+            arrival_rate * mean_w
+            if mean_w is not None
+            else None
+        )
+
+        conventional_lq = (
+            arrival_rate * mean_wq
+            if mean_wq is not None
+            else None
+        )
+
+        visits = self.get_node_visits(node_id)
+
+        # Exact finite-window residence and waiting areas.
+        residence_area = sum(
+            self.calculate_observed_duration(
+                visit.arrival_time,
+                visit.departure_time
+            )
+            for visit in visits
+        )
+
+        waiting_area = sum(
+            self.calculate_observed_duration(
+                visit.arrival_time,
+                visit.service_start_time
+            )
+            for visit in visits
+        )
+
+        corrected_l = residence_area / duration
+
+        corrected_lq = waiting_area / duration
+
+        def relative_error(actual, predicted):
+
+            if predicted is None:
+
+                return None
+
+            if actual == 0:
+
+                return (
+                    0.0 if predicted == 0 else None
+                )
+
+            return (
+                abs(actual - predicted)
+                / abs(actual)
+                * 100.0
+            )
+
+        return {
+            "node_id": node_id,
+
+            "node_name": stats["node_name"],
+
+            "arrival_rate_packets_per_ms": arrival_rate,
+
+            "observed_L": observed_l,
+
+            "conventional_L": conventional_l,
+
+            "conventional_L_error_pct": relative_error(
+                observed_l,
+                conventional_l
+            ),
+
+            "corrected_L": corrected_l,
+
+            "corrected_L_error_pct": relative_error(
+                observed_l,
+                corrected_l
+            ),
+
+            "corrected_L_passed": math.isclose(
+                observed_l,
+                corrected_l,
+                rel_tol=1e-9,
+                abs_tol=1e-9
+            ),
+
+            "observed_Lq": observed_lq,
+
+            "conventional_Lq": conventional_lq,
+
+            "conventional_Lq_error_pct": relative_error(
+                observed_lq,
+                conventional_lq
+            ),
+
+            "corrected_Lq": corrected_lq,
+
+            "corrected_Lq_error_pct": relative_error(
+                observed_lq,
+                corrected_lq
+            ),
+
+            "corrected_Lq_passed": math.isclose(
+                observed_lq,
+                corrected_lq,
+                rel_tol=1e-9,
+                abs_tol=1e-9
+            )
+        }
+
+    def verify_all_littles_law(self):
+        """Verify Little's Law for all processing nodes."""
+
+        return {
+            node_id: self.verify_littles_law(node_id)
+            for node_id in self.nodes
+        }

@@ -1060,3 +1060,242 @@ under the same seed and arrival configuration.
   that the true blocking probability is zero.
 - Preliminary results are not final baseline
   performance estimates.
+
+## 24. Network Performance Measurement and Verification
+
+### 24.1. Time-Weighted Statistics
+
+Time-weighted statistics are collected independently for each of the seven processing nodes. Before each event changes the network state, the accumulated areas are updated using the previous state and the elapsed simulation time.
+
+The following performance measures are calculated:
+
+- Average queue length
+- Average number of packets in the system
+- Server utilization
+- Server blocking fraction
+- Server occupancy
+
+Server utilization includes only active processing time. Blocking fraction represents the proportion of server time spent in the blocked state. Server occupancy is defined as the sum of utilization and blocking fraction.
+
+### 24.2. Observation Period and Warm-up Exclusion
+
+The simulation is divided into three phases:
+
+1. Warm-up period
+2. Observation period
+3. Draining period
+
+Statistics collected during warm-up are excluded from the observation results. Resetting statistics does not modify the network state, packet histories, future event list, or random number streams.
+
+The observation window follows the half-open interval convention `[start_time, end_time)`. Events occurring at the observation start are included, whereas events occurring at the observation end are excluded.
+
+An observation snapshot is recorded before draining to prevent post-observation activities from affecting time-weighted statistics, throughput, and blocking probability.
+
+### 24.3. Network-Level Performance Metrics
+
+Network throughput is calculated as the number of departures during the observation period divided by the observation duration.
+
+Mean and 99th-percentile end-to-end latencies are calculated using the cohort of packets arriving at the network during the observation period. The network is drained after observation to obtain complete latency measurements for this cohort.
+
+The blocking probability at Node 3 is defined as the number of initially blocked transfer attempts divided by the total number of initial transfer attempts during observation. Unblocking attempts are not counted as new transfer attempts.
+
+If no transfer attempts occur, the blocking probability is undefined rather than zero.
+
+### 24.4. Node-Level Performance Metrics
+
+Node-level duration statistics are calculated using packets arriving at the corresponding node during the observation period.
+
+Residence time includes waiting time, active service time, and manufacturing blocking time.
+
+The following consistency relationship is verified:
+
+$$
+W = W_q + S + B
+$$
+
+where:
+
+- $W$: Mean residence time
+- $W_q$: Mean waiting time
+- $S$: Mean service time
+- $B$: Mean blocking time
+
+Node population statistics are also checked against the relationship:
+
+$$
+L = L_q + c(U + B_f)
+$$
+
+where:
+
+- $L$: Average number of packets in the system
+- $L_q$: Average queue length
+- $c$: Number of servers
+- $U$: Server utilization
+- $B_f$: Server blocking fraction
+
+### 24.5. Little's Law Verification
+
+Little's Law is evaluated for all seven processing nodes at both the system and queue levels.
+
+Two complementary approaches are implemented:
+
+- Conventional verification using arrival rates and mean residence or waiting times.
+- Boundary-corrected verification using the overlap between individual packet residence or waiting intervals and the observation window.
+
+The conventional relationships are:
+
+$$
+L = \lambda W
+$$
+
+$$
+L_q = \lambda W_q
+$$
+
+The boundary-corrected approach accounts for packets entering before observation or departing after observation. It provides a finite-window sample-path consistency check without requiring stationary arrival conditions.
+
+### 24.6. Deterministic Verification
+
+Deterministic experiments were conducted to verify:
+
+- Time-weighted statistics
+- Warm-up exclusion
+- Observation boundary handling
+- Packet cohort selection
+- Network-level performance metrics
+- Node-level performance metrics
+- Manufacturing blocking
+- Little's Law
+
+All deterministic integration checks and network performance metric unit tests passed. The complete regression test suite also passed.
+
+In the deterministic blocking scenario, Node 2 exhibited an average system population of 0.825 and an average queue length of 0.025 over a 40 ms observation period.
+
+Both values agreed with the corresponding Little's Law calculations.
+
+A second deterministic scenario included observation boundary effects. The observed average population at Node 2 was 1.7 packets, which was reproduced by the boundary-corrected calculation even though the conventional calculation was undefined.
+
+### 24.7. Full-Network Verification
+
+A preliminary full-network experiment was conducted under the following conditions:
+
+| Parameter | Value |
+|---|---:|
+| Random seed | 42 |
+| Warm-up duration | 0 ms |
+| Observation duration | 48,000 ms |
+| Minimum arrival rate | 300 packets/s |
+| Peak arrival rate | 900 packets/s |
+| Finite buffer | Enabled |
+| Manufacturing blocking | Enabled |
+| Draining | Enabled |
+| Number of replications | 1 |
+
+The following results were obtained:
+
+| Metric | Result |
+|---|---:|
+| Observation arrivals | 28,830 |
+| Observation departures | 28,827 |
+| Remaining packets at observation end | 3 |
+| Throughput (packets/s) | 600.5625 |
+| Mean end-to-end latency (ms) | 739.181256 |
+| P99 end-to-end latency (ms) | 2,038.710369 |
+| Observed Node 3 blocking probability | 0 |
+| Remaining packets after draining | 0 |
+| Processed events | 170,072 |
+
+The results reproduced the previous baseline experiment under identical conditions.
+
+All seven processing nodes passed both system-level and queue-level boundary-corrected Little's Law verification.
+
+The maximum conventional system-level relative error was approximately 0.00394%.
+
+The following additional verification checks passed:
+
+- Packet conservation
+- Complete latency cohort
+- Server occupancy consistency
+- Node population consistency
+- Residence time decomposition
+- Complete network drainage
+
+### 24.8. Preliminary Bottleneck Identification
+
+Node 1 exhibited the highest server utilization, average queue length, and mean waiting time.
+
+| Node | Utilization (%) | Average Queue Length | Mean Waiting Time (ms) |
+|---|---:|---:|---:|
+| 1 | 80.0771 | 431.080448 | 717.719788 |
+| 2 | 59.8878 | 0.499374 | 0.831424 |
+| 3 | 31.4670 | 0.010039 | 0.018590 |
+| 4 | 35.2280 | 0.015641 | 0.047989 |
+| 5 | 56.7990 | 0.351555 | 1.641980 |
+| 6 | 58.5404 | 0.865685 | 14.289161 |
+| 7 | 52.5768 | 0.135173 | 0.225062 |
+
+The mean residence time at Node 1 was approximately 721.72 ms, consisting of 717.72 ms of waiting time and 4.00 ms of active service time.
+
+Approximately 99.45% of the residence time at Node 1 was attributable to queueing.
+
+These observations are consistent with the theoretical capacity analysis identifying Node 1 as the potential primary bottleneck.
+
+No manufacturing blocking was observed under the preliminary baseline conditions. However, manufacturing blocking behavior was successfully verified in controlled deterministic experiments.
+
+### 24.9. Verification Figures
+
+#### Server Utilization
+
+![Server Utilization by Node](../results/figures/network_node_utilization.png)
+
+#### Average Queue Length
+
+![Average Queue Length by Node](../results/figures/network_node_queue_length.png)
+
+A logarithmic scale is used to accommodate the substantial differences in average queue lengths across nodes.
+
+#### Residence Time Breakdown
+
+![Node-Level Residence Time Breakdown](../results/figures/network_node_latency_breakdown.png)
+
+#### Little's Law Verification
+
+![Little's Law Verification](../results/figures/network_littles_law_verification.png)
+
+The observed and reconstructed average populations agree closely across all seven processing nodes.
+
+### 24.10. Limitations
+
+The full-network verification experiment represents a single replication without warm-up. Its results are intended for implementation verification and preliminary performance analysis rather than final statistical inference.
+
+The absence of observed manufacturing blocking does not establish that the true blocking probability is zero.
+
+The boundary-corrected Little's Law verification demonstrates consistency between time-weighted statistics and packet-level records, rather than independently establishing the validity of the entire simulation model.
+
+The preliminary figures will be refined after the final replication experiments.
+
+The final warm-up duration, independent replications, confidence intervals, traffic sensitivity analysis, and resource allocation experiments will be addressed in subsequent stages.
+
+### 24.11. Reproducibility
+
+The verification procedures and visualization scripts are available in:
+
+- `tests/test_network_metrics.py`
+- `experiments/verify_network_metrics.py`
+- `experiments/plot_network_metrics.py`
+
+Verification tables:
+
+- `results/tables/network_metrics_verification.csv`
+- `results/tables/node_metrics_verification.csv`
+- `results/tables/littles_law_verification.csv`
+
+Verification figures:
+
+- `results/figures/network_node_utilization.png`
+- `results/figures/network_node_queue_length.png`
+- `results/figures/network_node_latency_breakdown.png`
+- `results/figures/network_littles_law_verification.png`
+
+All verification figures are also available in PDF format.
