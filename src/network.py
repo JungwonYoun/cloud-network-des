@@ -27,7 +27,51 @@ from src.distributions import (
 from src.metrics import TimeWeightedStatistics
 from src.arrivals import NHPPArrivalGenerator
 from src.config import ARRIVAL_CONFIG, OBSERVATION_TIME
+from src.config import BUFFER_CAPACITY_MODE
 
+def resolve_queue_capacity(
+    capacity,
+    num_servers,
+    capacity_mode
+):
+    """Convert configured capacity into waiting queue capacity."""
+
+    if capacity_mode not in (
+        "total_system",
+        "waiting_buffer"
+    ):
+        raise ValueError("Invalid buffer capacity mode.")
+
+    # Unlimited queue.
+    if capacity is None:
+        return None
+
+    if (
+        not isinstance(capacity, int)
+        or capacity < 0
+    ):
+        raise ValueError("Invalid buffer capacity.")
+
+    if (
+        not isinstance(num_servers, int)
+        or num_servers <= 0
+    ):
+        raise ValueError("Invalid number of servers.")
+
+    # K represents the total number of packets
+    # in service and in the waiting queue.
+    if capacity_mode == "total_system":
+
+        if capacity < num_servers:
+            raise ValueError(
+                "Total capacity cannot be smaller "
+                "than the number of servers."
+            )
+
+        return capacity - num_servers
+
+    # K represents waiting queue capacity only.
+    return capacity
 
 class NetworkSimulation:
 
@@ -36,9 +80,10 @@ class NetworkSimulation:
         node_config=None,
         routing=None,
         seed=BASE_SEED,
-        service_time_sampler=None
+        service_time_sampler=None,
+        buffer_capacity_mode=BUFFER_CAPACITY_MODE,
+        enable_finite_buffer=False
     ):
-
         # Global simulation engine.
         self.engine = SimulationEngine()
 
@@ -68,6 +113,9 @@ class NetworkSimulation:
         self.nodes = {}
         self.metrics = {}
 
+        self.buffer_capacity_mode = buffer_capacity_mode
+        self.enable_finite_buffer = enable_finite_buffer    
+
         self.initialize_nodes()
 
         # Packet management.
@@ -93,26 +141,33 @@ class NetworkSimulation:
     # ==================================================
 
     def initialize_nodes(self):
-        """Create processing nodes and their metrics."""
 
         for node_id, config in self.node_config.items():
 
-            # The sink does not perform service.
             if node_id == self.sink_node:
                 continue
+
+            if self.enable_finite_buffer:
+
+                queue_capacity = resolve_queue_capacity(
+                    capacity=config["capacity"],
+                    num_servers=config["servers"],
+                    capacity_mode=self.buffer_capacity_mode
+                )
+
+            else:
+
+                queue_capacity = None
 
             self.nodes[node_id] = Node(
                 node_id=node_id,
                 num_servers=config["servers"],
-                queue_capacity=None
+                queue_capacity=queue_capacity
             )
 
-            self.metrics[node_id] = (
-                TimeWeightedStatistics(
-                    start_time=self.engine.clock
-                )
+            self.metrics[node_id] = TimeWeightedStatistics(
+                start_time=self.engine.clock
             )
-
 
     # ==================================================
     # 2. SERVICE TIME GENERATION
@@ -446,3 +501,16 @@ class NetworkSimulation:
             self.schedule_arrival(arrival_time)
 
         return arrival_times
+
+    def can_accept_packet(self, node_id):
+        """Check whether a destination can accept a packet."""
+
+        if node_id == self.sink_node:
+            return True
+
+        if node_id not in self.nodes:
+            raise ValueError(
+                f"Invalid destination node: {node_id}"
+            )
+
+        return self.nodes[node_id].can_accept()

@@ -779,3 +779,108 @@ the observation period and after draining.
   a normal approximation to large Poisson counts.
 - Statistical verification provides supporting
   evidence rather than proof of correctness.
+
+## 22. Finite Buffer Implementation and Verification
+
+### Capacity Interpretation
+
+Node 3 has a configured finite capacity of K = 15.
+
+Two interpretations are supported:
+
+1. Total system capacity:
+   K includes packets in service and waiting.
+
+2. Waiting buffer capacity:
+   K includes only packets waiting in the queue.
+
+The baseline model provisionally adopts the
+total system capacity interpretation, consistent
+with conventional Kendall notation.
+
+### Baseline Capacity Configuration
+
+| Parameter | Total System | Waiting Buffer |
+|---|---:|---:|
+| Number of servers | 4 | 4 |
+| Waiting capacity | 11 | 15 |
+| Total system capacity | 15 | 19 |
+
+All other processing nodes retain unlimited queues.
+
+### Implementation
+
+The resolve_queue_capacity() function converts
+the configured capacity into waiting queue capacity.
+
+Under the total system capacity interpretation:
+
+    Queue capacity = K - Number of servers
+
+Under the waiting buffer interpretation:
+
+    Queue capacity = K
+
+The can_accept_packet() method determines whether
+a destination node can accommodate another packet.
+
+A processing node can accept a packet when:
+
+- At least one server is idle, or
+- At least one waiting space is available.
+
+The sink always accepts incoming packets.
+
+### Deterministic Verification
+
+The following states were verified for Node 3
+under the total system capacity interpretation.
+
+| State | Busy | Queue | Total | Accept |
+|---|---:|---:|---:|---|
+| Initial | 0 | 0 | 0 | True |
+| All servers busy | 4 | 0 | 4 | True |
+| Full capacity | 4 | 11 | 15 | False |
+| One space available | 4 | 10 | 14 | True |
+
+The capacity restriction correctly prevents
+additional admissions when the node is full
+and permits admissions when space becomes available.
+
+### Unit Test Results
+
+| Test category | Passed |
+|---|---:|
+| Capacity conversion | 8 |
+| Input validation | 6 |
+| Network initialization | 3 |
+| Packet acceptance | 5 |
+| Optimization compatibility | 2 |
+| Total finite buffer tests | 24 |
+
+All 24 finite buffer tests passed.
+
+All 157 project unit tests passed.
+
+### Capacity Optimization Compatibility
+
+The configured capacity K remains fixed when
+additional servers are allocated to Node 3.
+
+Under the total system capacity interpretation,
+adding servers reduces the available waiting capacity.
+
+Under the waiting buffer interpretation,
+adding servers increases the total system capacity.
+
+Both behaviors were verified through unit tests.
+
+### Current Limitations
+
+- The interpretation of K = 15 remains provisional.
+- Finite buffer functionality is disabled by default
+  until manufacturing blocking is implemented.
+- Packet acceptance has been verified independently
+  of the full event-driven transfer mechanism.
+- Blocking, unblocking, and packet conservation under
+  finite-capacity conditions require further verification.
