@@ -1299,3 +1299,221 @@ Verification figures:
 - `results/figures/network_littles_law_verification.png`
 
 All verification figures are also available in PDF format.
+
+---
+
+## 25. Final Network Integration and Verification
+
+### 25.1. Common Random Numbers (CRN)
+
+Common Random Numbers (CRN) were implemented to support
+paired comparisons between alternative resource allocation
+configurations.
+
+A packet-level random number generation approach was
+adopted to maintain synchronization even when changes
+in server capacity alter the order of simulation events.
+
+Each packet-level random stream is determined by:
+
+- Replication seed
+- Packet ID
+- Node ID
+- Random purpose (service or routing)
+
+The same replication seed is used across competing
+configurations, while different seeds are used across
+independent replications.
+
+CRN is disabled by default to preserve compatibility
+with the previously verified simulation model.
+
+### 25.2. CRN Verification
+
+A full-network verification was conducted using Seed 42
+and a 48-second observation period without warm-up.
+
+The baseline configuration contained 22 servers, while
+the upgraded configuration contained 24 servers, with
+two additional servers assigned to Node 1.
+
+| Verification Metric | Result |
+|---|---:|
+| Matched arrival times | 28,830 |
+| Matched routing paths | 28,830 |
+| Matched service times | 141,248 |
+| Packets with different latencies | 23,505 |
+| Complete network drainage | PASS |
+
+All arrival times, routing paths, and service times
+were synchronized across the two configurations.
+
+Differences in packet latency resulted from changes
+in network operation rather than changes in the
+underlying random inputs.
+
+Eight additional automated tests were implemented
+to verify CRN functionality.
+
+### 25.3. Resource Configuration
+
+A resource configuration utility was implemented in
+`src/resources.py` to support baseline and upgraded
+network configurations.
+
+The utility enforces the following requirements:
+
+- The original baseline configuration is preserved.
+- Each upgraded configuration contains exactly two
+  additional servers.
+- Additional servers can only be assigned to valid
+  processing nodes.
+- Server allocations must be positive integers.
+- Non-resource model parameters remain unchanged.
+- The configured finite-buffer interpretation is preserved.
+
+The following configurations were used for verification.
+
+| Configuration | Allocation | Total Servers |
+|---|---|---:|
+| Baseline | None | 22 |
+| Upgrade A | Node 1 +2 | 24 |
+| Upgrade B | Node 1 +1, Node 6 +1 | 24 |
+| Upgrade C | Node 2 +1, Node 5 +1 | 24 |
+| Upgrade D | Node 3 +2 | 24 |
+
+Under the total-system capacity interpretation,
+adding two servers to Node 3 reduces its waiting
+queue capacity from 11 to 9 while preserving its
+total capacity of 15 packets.
+
+Twenty-two automated resource configuration tests
+were implemented and passed.
+
+These configurations were selected for functional
+verification and do not represent the final
+optimization alternatives.
+
+### 25.4. Final Integration Verification
+
+The final integration experiment combined all major
+simulation components:
+
+- Nonhomogeneous Poisson arrivals
+- Multi-node network routing
+- Heterogeneous service distributions
+- Finite-buffer management
+- Manufacturing blocking
+- Common Random Numbers
+- Warm-up and observation boundaries
+- Post-observation network drainage
+- Network and node-level performance metrics
+- Little's Law verification
+
+The experiment used the following settings.
+
+| Parameter | Value |
+|---|---|
+| Random seed | 42 |
+| Warm-up duration | 5,000 ms |
+| Observation duration | 48,000 ms |
+| Minimum arrival rate | 0.3 packets/ms |
+| Peak arrival rate | 0.9 packets/ms |
+| Baseline servers | 22 |
+| Upgrade servers | 24 |
+| Upgrade allocation | Node 1 +2 |
+| CRN | Enabled |
+| Finite buffer | Enabled |
+| Post-observation drainage | Enabled |
+
+The warm-up duration and upgrade allocation were
+selected for integration verification only.
+
+### 25.5. Integration Verification Results
+
+| Verification Metric | Baseline | Upgrade |
+|---|---:|---:|
+| Scheduled arrivals | 30,252 | 30,252 |
+| Observation arrivals | 28,707 | 28,707 |
+| Observation departures | 28,711 | 28,711 |
+| Initial population | 8 | 8 |
+| Final observation population | 4 | 4 |
+| Remaining packets after drainage | 0 | 0 |
+| Incomplete observation packets | 0 | 0 |
+| Packet conservation | PASS | PASS |
+| Boundary-corrected Little's Law | 7/7 PASS | 7/7 PASS |
+
+CRN synchronization was verified for all 30,252
+packets and 148,231 service times.
+
+The packet conservation relationship was satisfied
+in both configurations:
+
+Initial population + Arrivals
+= Departures + Final population
+
+8 + 28,707 = 28,711 + 4
+
+### 25.6. Preliminary Performance Comparison
+
+| Metric | Baseline | Upgrade |
+|---|---:|---:|
+| Throughput (packets/s) | 598.145833 | 598.145833 |
+| Mean latency (ms) | 846.276778 | 26.939132 |
+| P99 latency (ms) | 2287.408010 | 100.171948 |
+| Node 3 blocking probability | 0.0 | 0.0 |
+
+The upgraded configuration reduced mean latency
+by approximately 96.82% and P99 latency by
+approximately 95.62%.
+
+These preliminary results are consistent with
+the theoretical capacity analysis identifying
+Node 1 as a potential bottleneck.
+
+However, these results are based on a single
+replication and should not be interpreted as
+statistically validated optimization results.
+
+### 25.7. Automated Test Summary
+
+| Test Category | Number of Tests |
+|---|---:|
+| Previously implemented tests | 227 |
+| CRN tests | 8 |
+| Resource configuration tests | 22 |
+| Total | 257 |
+
+All 257 automated tests passed.
+
+### 25.8. Limitations and Remaining Work
+
+The final integration verification confirms
+functional consistency under the tested conditions.
+
+The following tasks remain:
+
+- Determine an appropriate warm-up duration.
+- Conduct independent simulation replications.
+- Estimate performance metrics and confidence intervals.
+- Identify and evaluate resource allocation alternatives.
+- Perform paired statistical comparisons using CRN.
+- Conduct arrival parameter sensitivity analysis.
+
+The absence of observed blocking in this experiment
+does not establish that blocking is impossible under
+other traffic conditions.
+
+### 25.9. Reproducibility
+
+Run the automated test suite:
+
+    python -m pytest tests/ -q
+
+Run the final integration verification:
+
+    python -m experiments.verify_final_integration
+
+The integration verification script is located at:
+
+`experiments/verify_final_integration.py`

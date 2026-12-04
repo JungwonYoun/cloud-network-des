@@ -22,7 +22,8 @@ from src.entities import Node, Packet, ServerState
 from src.events import EventType
 from src.distributions import (
     RandomStreams,
-    sample_service_time
+    sample_service_time,
+    sample_distribution
 )
 from src.metrics import TimeWeightedStatistics
 from src.arrivals import NHPPArrivalGenerator
@@ -85,7 +86,8 @@ class NetworkSimulation:
         seed=BASE_SEED,
         service_time_sampler=None,
         buffer_capacity_mode=BUFFER_CAPACITY_MODE,
-        enable_finite_buffer=True
+        enable_finite_buffer=True,
+        use_crn=False
     ):
         # Global simulation engine.
         self.engine = SimulationEngine()
@@ -154,6 +156,8 @@ class NetworkSimulation:
             self.handle_service_completion
         )
 
+        self.random_streams = RandomStreams(seed)
+        self.use_crn = use_crn
 
     # ==================================================
     # 1. NODE INITIALIZATION
@@ -192,7 +196,7 @@ class NetworkSimulation:
     # 2. SERVICE TIME GENERATION
     # ==================================================
 
-    def generate_service_time(self, node_id):
+    def generate_service_time(self, node_id, packet_id=None):
         """Generate a service time for a processing node."""
 
         if node_id not in self.nodes:
@@ -204,6 +208,25 @@ class NetworkSimulation:
 
             service_time = self.service_time_sampler(
                 node_id
+            )
+
+        elif self.use_crn:
+
+            if packet_id is None:
+                raise ValueError("CRN requires a packet ID.")
+
+            rng = self.random_streams.packet_rng(
+                packet_id=packet_id,
+                node_id=node_id,
+                purpose="service"
+            )
+
+            config = self.node_config[node_id]
+
+            service_time = sample_distribution(
+                rng=rng,
+                distribution=config["distribution"],
+                parameters=config["parameters"]
             )
 
         else:
@@ -265,7 +288,7 @@ class NetworkSimulation:
     # 4. NETWORK ROUTING
     # ==================================================
 
-    def select_next_node(self, node_id):
+    def select_next_node(self, node_id, packet_id=None):
         """Select the next node using routing probabilities."""
 
         destinations = self.routing.get(node_id)
@@ -280,7 +303,20 @@ class NetworkSimulation:
             return next(iter(destinations))
 
         # Probabilistic routing.
-        rng = self.random_streams.routing[node_id]
+        if self.use_crn:
+
+            if packet_id is None:
+                raise ValueError("CRN requires a packet ID.")
+
+            rng = self.random_streams.packet_rng(
+                packet_id=packet_id,
+                node_id=node_id,
+                purpose="routing"
+            )
+
+        else:
+
+            rng = self.random_streams.routing[node_id]
 
         u = rng.random()
 
@@ -388,7 +424,8 @@ class NetworkSimulation:
         current_time = self.engine.clock
 
         service_time = self.generate_service_time(
-            node_id
+            node_id,
+            packet_id=packet.packet_id
         )
 
         packet.current_visit.service_start_time = (
@@ -441,7 +478,10 @@ class NetworkSimulation:
 
         visit.service_completion_time = current_time
 
-        destination = self.select_next_node(node_id)
+        destination = self.select_next_node(
+            node_id,
+            packet_id=packet.packet_id
+        )
 
         self.transfer_attempts[destination] += 1
 

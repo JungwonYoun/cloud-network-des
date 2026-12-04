@@ -68,6 +68,26 @@ class RandomStreams:
             for node_id in range(1, 8)
         }
 
+    def packet_rng(self, packet_id, node_id, purpose):
+        """Create a reproducible packet-level random generator."""
+        
+        purpose_codes = {
+            "routing": 1,
+            "service": 2
+        }
+    
+        seed_sequence = np.random.SeedSequence(
+            self.seed,
+            spawn_key=(
+                100,
+                purpose_codes[purpose],
+                node_id,
+                packet_id
+            )
+        )
+    
+        return np.random.default_rng(seed_sequence)
+
 
 # ==================================================
 # 3. DISTRIBUTION SAMPLING
