@@ -159,3 +159,294 @@ def test_deterministic_service_time():
         assert simulation.generate_service_time(
             node_id
         ) == float(node_id)
+
+
+# ==================================================
+# NETWORK ROUTING TESTS
+# ==================================================
+
+from copy import deepcopy
+
+from src.config import ROUTING
+
+
+def create_deterministic_network(
+    path="cpu",
+    service_time=1.0,
+    single_server=False
+):
+
+    routing = deepcopy(ROUTING)
+    node_config = deepcopy(NODE_CONFIG)
+
+    if path == "cpu":
+
+        routing[2] = {3: 1.0}
+        routing[3] = {4: 1.0}
+
+    elif path == "gpu":
+
+        routing[2] = {3: 1.0}
+        routing[3] = {5: 1.0}
+
+    elif path == "quarantine":
+
+        routing[2] = {6: 1.0}
+
+    else:
+
+        raise ValueError("Unknown test path.")
+
+    if single_server:
+
+        for node_id in range(1, 8):
+
+            node_config[node_id]["servers"] = 1
+
+    return NetworkSimulation(
+        node_config=node_config,
+        routing=routing,
+        service_time_sampler=lambda node_id: service_time
+    )
+
+
+@pytest.mark.parametrize(
+    "path, expected_route, expected_latency",
+    [
+        ("cpu", [1, 2, 3, 4, 7], 5.0),
+        ("gpu", [1, 2, 3, 5, 7], 5.0),
+        ("quarantine", [1, 2, 6, 7], 4.0)
+    ]
+)
+def test_deterministic_routing(
+    path,
+    expected_route,
+    expected_latency
+):
+
+    simulation = create_deterministic_network(path)
+
+    simulation.schedule_arrival(0.0)
+
+    simulation.run()
+
+    packet = simulation.completed_packets[0]
+
+    actual_route = [
+        visit.node_id
+        for visit in packet.visits
+    ]
+
+    assert actual_route == expected_route
+
+    assert packet.latency == pytest.approx(
+        expected_latency
+    )
+
+    assert simulation.arrival_count == 1
+
+    assert len(simulation.completed_packets) == 1
+
+    assert simulation.number_in_system == 0
+
+# ode Visit Timestamp Test
+def test_node_visit_timestamps():
+
+    simulation = create_deterministic_network("cpu")
+
+    simulation.schedule_arrival(0.0)
+
+    simulation.run()
+
+    packet = simulation.completed_packets[0]
+
+    for index, visit in enumerate(packet.visits):
+
+        assert visit.arrival_time == pytest.approx(
+            float(index)
+        )
+
+        assert visit.service_start_time == pytest.approx(
+            float(index)
+        )
+
+        assert visit.service_completion_time == pytest.approx(
+            float(index + 1)
+        )
+
+        assert visit.departure_time == pytest.approx(
+            float(index + 1)
+        )
+
+        assert visit.waiting_time == 0.0
+
+        assert visit.service_time == 1.0
+
+        assert visit.blocking_time == 0.0
+
+        assert visit.residence_time == 1.0
+
+    assert packet.latency == pytest.approx(
+        sum(
+            visit.residence_time
+            for visit in packet.visits
+        )
+    )
+
+# Multiple Packets & FIFO Test
+def test_multiple_packets_and_fifo():
+
+    simulation = create_deterministic_network(
+        path="cpu",
+        single_server=True
+    )
+
+    for _ in range(3):
+
+        simulation.schedule_arrival(0.0)
+
+    simulation.run(until=0.0)
+
+    assert simulation.nodes[1].busy_servers == 1
+
+    assert simulation.nodes[1].queue_length == 2
+
+    assert [
+        packet.packet_id
+        for packet in simulation.nodes[1].queue
+    ] == [2, 3]
+
+    # Different nodes should process packets
+    # simultaneously.
+    simulation.run(until=1.0)
+
+    assert simulation.nodes[1].busy_servers == 1
+    assert simulation.nodes[2].busy_servers == 1
+
+    simulation.run()
+
+    assert [
+        packet.packet_id
+        for packet in simulation.completed_packets
+    ] == [1, 2, 3]
+
+    assert [
+        packet.latency
+        for packet in simulation.completed_packets
+    ] == pytest.approx([5.0, 6.0, 7.0])
+
+    assert [
+        packet.visits[0].waiting_time
+        for packet in simulation.completed_packets
+    ] == pytest.approx([0.0, 1.0, 2.0])
+
+    assert simulation.number_in_system == 0
+
+# Packet Conservation Test
+def test_network_packet_conservation():
+
+    simulation = NetworkSimulation(seed=42)
+
+    for i in range(100):
+
+        simulation.schedule_arrival(float(i))
+
+    for time in [10.0, 30.0, 60.0, 99.0]:
+
+        simulation.run(until=time)
+
+        assert simulation.arrival_count == (
+            len(simulation.completed_packets)
+            + simulation.number_in_system
+        )
+
+    simulation.run()
+
+    assert simulation.arrival_count == 100
+
+    assert len(simulation.completed_packets) == 100
+
+    assert simulation.number_in_system == 0
+
+    completed_ids = {
+        packet.packet_id
+        for packet in simulation.completed_packets
+    }
+
+    assert len(completed_ids) == 100
+
+    assert completed_ids == set(
+        simulation.packets
+    )
+
+    assert simulation.engine.fel.is_empty()
+
+# Partial Simulation Test
+def test_partial_network_simulation():
+
+    simulation = create_deterministic_network("cpu")
+
+    simulation.schedule_arrival(0.0)
+
+    simulation.run(until=2.5)
+
+    assert simulation.engine.clock == 2.5
+
+    assert simulation.nodes[3].busy_servers == 1
+
+    assert len(simulation.completed_packets) == 0
+
+    assert simulation.number_in_system == 1
+
+    simulation.run()
+
+    assert simulation.engine.clock == 5.0
+
+    assert len(simulation.completed_packets) == 1
+
+    assert simulation.number_in_system == 0
+
+# Random Service Time Integration Test
+def test_random_service_time_integration():
+
+    simulation = NetworkSimulation(seed=42)
+
+    valid_routes = {
+        (1, 2, 3, 4, 7),
+        (1, 2, 3, 5, 7),
+        (1, 2, 6, 7)
+    }
+
+    for i in range(100):
+
+        simulation.schedule_arrival(float(i))
+
+    simulation.run()
+
+    assert len(simulation.completed_packets) == 100
+
+    for packet in simulation.completed_packets:
+
+        route = tuple(
+            visit.node_id
+            for visit in packet.visits
+        )
+
+        assert route in valid_routes
+
+        assert packet.latency > 0
+
+        for visit in packet.visits:
+
+            assert visit.service_time > 0
+
+            assert visit.waiting_time >= 0
+
+            assert visit.blocking_time == 0
+
+        assert packet.latency == pytest.approx(
+            sum(
+                visit.residence_time
+                for visit in packet.visits
+            )
+        )

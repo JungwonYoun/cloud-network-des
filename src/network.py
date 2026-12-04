@@ -18,7 +18,8 @@ from src.config import (
 )
 
 from src.simulation import SimulationEngine
-from src.entities import Node
+from src.entities import Node, Packet, ServerState
+from src.events import EventType
 from src.distributions import (
     RandomStreams,
     sample_service_time
@@ -73,6 +74,16 @@ class NetworkSimulation:
 
         self.arrival_count = 0
         self.next_packet_id = 1
+        # Register network event handlers.
+        self.engine.register_handler(
+            EventType.ARRIVAL,
+            self.handle_arrival
+        )
+
+        self.engine.register_handler(
+            EventType.SERVICE_COMPLETION,
+            self.handle_service_completion
+        )
 
 
     # ==================================================
@@ -174,3 +185,225 @@ class NetworkSimulation:
             }
             for node_id, node in self.nodes.items()
         }
+    # ==================================================
+    # 4. NETWORK ROUTING
+    # ==================================================
+
+    def select_next_node(self, node_id):
+        """Select the next node using routing probabilities."""
+
+        destinations = self.routing.get(node_id)
+
+        if not destinations:
+            raise ValueError(
+                f"No routing destination for Node {node_id}"
+            )
+
+        # Deterministic routing.
+        if len(destinations) == 1:
+            return next(iter(destinations))
+
+        # Probabilistic routing.
+        rng = self.random_streams.routing[node_id]
+
+        u = rng.random()
+
+        cumulative_probability = 0.0
+
+        for destination, probability in destinations.items():
+
+            cumulative_probability += probability
+
+            if u < cumulative_probability:
+                return destination
+
+        raise RuntimeError(
+            f"Invalid routing probabilities for Node {node_id}"
+        )
+    # ==================================================
+    # 5. EXTERNAL ARRIVALS
+    # ==================================================
+
+    def schedule_arrival(self, arrival_time):
+        """Schedule an external packet arrival."""
+
+        packet_id = self.next_packet_id
+
+        self.engine.schedule_event(
+            time=arrival_time,
+            event_type=EventType.ARRIVAL,
+            node_id=self.initial_node,
+            packet_id=packet_id
+        )
+
+        self.next_packet_id += 1
+
+        return packet_id
+
+
+    def handle_arrival(self, event):
+        """Process an external arrival event."""
+
+        current_time = self.engine.clock
+
+        packet = Packet(
+            packet_id=event.packet_id,
+            arrival_time=current_time
+        )
+
+        self.packets[packet.packet_id] = packet
+
+        self.arrival_count += 1
+
+        self.enter_node(
+            packet,
+            self.initial_node
+        )
+    # ==================================================
+    # 6. NODE ENTRY
+    # ==================================================
+
+    def enter_node(self, packet, node_id):
+        """Transfer a packet into a processing node or sink."""
+
+        current_time = self.engine.clock
+
+        # Arrival at the sink completes the packet.
+        if node_id == self.sink_node:
+
+            packet.departure_time = current_time
+
+            self.completed_packets.append(packet)
+
+            return
+
+        node = self.nodes[node_id]
+
+        # Record a new node visit.
+        packet.add_visit(
+            node_id=node_id,
+            arrival_time=current_time
+        )
+
+        server = node.get_idle_server()
+
+        if server is not None:
+
+            self.start_service(
+                node_id,
+                packet,
+                server
+            )
+
+        else:
+
+            node.enqueue(packet)
+    # ==================================================
+    # 7. SERVICE START
+    # ==================================================
+
+    def start_service(self, node_id, packet, server):
+        """Start processing a packet at a node."""
+
+        current_time = self.engine.clock
+
+        service_time = self.generate_service_time(
+            node_id
+        )
+
+        packet.current_visit.service_start_time = (
+            current_time
+        )
+
+        server.start_service(packet)
+
+        completion_time = (
+            current_time + service_time
+        )
+
+        self.engine.schedule_event(
+            time=completion_time,
+            event_type=EventType.SERVICE_COMPLETION,
+            node_id=node_id,
+            packet_id=packet.packet_id,
+            server_id=server.server_id
+        )
+    # ==================================================
+    # 8. SERVICE COMPLETION
+    # ==================================================
+
+    def handle_service_completion(self, event):
+        """Complete service and transfer the packet."""
+
+        current_time = self.engine.clock
+
+        node_id = event.node_id
+
+        node = self.nodes[node_id]
+
+        server = node.servers[event.server_id]
+
+        # Validate the completion event.
+        if (
+            server.state != ServerState.BUSY
+            or server.packet is None
+            or server.packet.packet_id != event.packet_id
+        ):
+
+            raise RuntimeError(
+                "Invalid service completion event."
+            )
+
+        packet = server.packet
+
+        visit = packet.current_visit
+
+        visit.service_completion_time = current_time
+
+        # Determine the downstream destination.
+        next_node = self.select_next_node(node_id)
+
+        # No blocking is applied at this stage.
+        visit.departure_time = current_time
+
+        server.release()
+
+        # Transfer the same packet to the next node.
+        self.enter_node(
+            packet,
+            next_node
+        )
+
+        # Process waiting packets at the upstream node.
+        self.start_next_service(node_id)
+
+
+    def start_next_service(self, node_id):
+        """Start service for waiting packets."""
+
+        node = self.nodes[node_id]
+
+        while node.queue_length > 0:
+
+            server = node.get_idle_server()
+
+            if server is None:
+                break
+
+            packet = node.dequeue()
+
+            self.start_service(
+                node_id,
+                packet,
+                server
+            )
+
+
+    # ==================================================
+    # 9. SIMULATION EXECUTION
+    # ==================================================
+
+    def run(self, until=None):
+        """Run the network simulation."""
+
+        self.engine.run(until=until)
