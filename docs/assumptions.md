@@ -557,3 +557,225 @@ will be implemented in subsequent stages.
 
 The initialization check does not constitute
 verification of the complete network behavior.
+
+## 20. Network Routing and Verification
+
+### Routing Implementation
+
+- External packets enter the network through Node 1.
+- A packet retains its identity throughout the network.
+- Routing decisions are based on the configured
+  transition probabilities.
+- Deterministic transitions do not consume random
+  numbers.
+- Separate random number streams are used for
+  probabilistic routing at Nodes 2 and 3.
+- Internal transfers occur instantaneously.
+- Node 8 represents the final system departure.
+- Each processing node visit records arrival,
+  service start, service completion, and departure times.
+
+### Deterministic Verification
+
+All three valid network paths were verified using
+deterministic routing and fixed service times.
+
+Additional tests verified:
+
+- Node visit timestamps
+- End-to-end latency
+- Concurrent processing across multiple nodes
+- FIFO queue discipline
+- Packet conservation
+- Partial simulation execution
+- Random service time integration
+
+All 18 network unit tests and all 99 project unit
+tests passed.
+
+### Statistical Routing Verification
+
+Experimental settings:
+
+- Number of routing trials: 100,000
+- Random seed: 42
+- Significance level: 0.05
+- Statistical method: Chi-square goodness-of-fit test
+
+Observed end-to-end path probabilities:
+
+| Path | Theoretical | Observed |
+|---|---:|---:|
+| CPU | 0.54 | 0.53903 |
+| GPU | 0.36 | 0.36078 |
+| Quarantine | 0.10 | 0.10019 |
+
+Chi-square goodness-of-fit results:
+
+| Experiment | Chi-square | P-value |
+|---|---:|---:|
+| Node 2 Routing | 0.040111 | 0.841263 |
+| Node 3 Routing | 0.339301 | 0.560233 |
+| End-to-End Paths | 0.379341 | 0.827232 |
+
+All three tests failed to reject the null hypothesis
+at the 5% significance level.
+
+The maximum absolute probability difference was
+0.097 percentage points.
+
+These results provide evidence that the routing
+implementation is consistent with the configured
+transition probabilities.
+
+### Current Limitations
+
+- All queues remain temporarily unlimited.
+- Manufacturing blocking is not yet implemented.
+- NHPP external arrivals are not yet implemented.
+- Network-level performance statistics are not yet
+  fully integrated.
+- Statistical routing verification uses a single seed
+  and isolated routing decisions rather than full
+  network simulation replications.
+- The three statistical tests are based on related
+  routing observations and are not independent.
+- Node 6 currently routes directly to Node 7,
+  following the configured network topology.
+
+## 21. NHPP Arrival Generation and Verification
+
+### Arrival Process Model
+
+External packet arrivals follow a non-homogeneous
+Poisson process (NHPP).
+
+The observation period represents a compressed
+48-second peak-hour traffic pattern.
+
+A squared sine intensity function is used to model
+a modest-to-high-to-modest traffic pattern.
+
+Baseline parameters:
+
+- Minimum arrival rate: 0.3 packets/ms
+- Peak arrival rate: 0.9 packets/ms
+- Average arrival rate: 0.6 packets/ms
+- Observation duration: 48,000 ms
+- Expected observation arrivals: 28,800 packets
+
+The arrival function and its parameters are
+modeling decisions rather than prescribed values.
+
+### Warm-up and Observation Period
+
+- Constant modest traffic is used during warm-up.
+- The observation-relative time is calculated by
+  subtracting the warm-up duration from the
+  global simulation clock.
+- The observation duration remains 48 seconds
+  regardless of the warm-up duration.
+- No external arrivals are generated after the
+  observation period.
+- The final warm-up duration remains undetermined.
+
+### NHPP Generation Algorithm
+
+The thinning algorithm is used to generate NHPP
+arrival times.
+
+Candidate arrivals are generated from a homogeneous
+Poisson process with a rate equal to the maximum
+arrival intensity.
+
+Each candidate is accepted with probability equal
+to the current intensity divided by the maximum
+intensity.
+
+Accepted arrival times are generated in advance
+and scheduled in the Future Event List.
+
+### Statistical Verification
+
+Experimental settings:
+
+- Independent replications: 100
+- Seeds: 42 through 141
+- Observation duration: 48,000 ms
+- Warm-up duration: 0 ms
+- Number of time intervals: 8
+- Confidence level: 95%
+
+Total arrival count results:
+
+| Metric | Theoretical | Observed |
+|---|---:|---:|
+| Mean | 28800 | 28810.11 |
+| Variance | 28800 | 32916.04 |
+| Standard deviation | 169.71 | 181.43 |
+| Dispersion index | 1.0000 | 1.1425 |
+
+The relative error of the sample mean was 0.0351%.
+
+The 95% confidence interval for the mean was
+[28774.11, 28846.11].
+
+The approximate 95% confidence interval for the
+variance was [25374.84, 44419.84].
+
+Both intervals contained their theoretical values.
+
+All eight time intervals also contained their
+theoretical means and variances within their
+respective confidence intervals.
+
+Most interval correlations were small. However,
+the largest absolute off-diagonal correlation
+was 0.3219 between intervals 1 and 5.
+
+This correlation warrants caution when interpreting
+the independent increments property. Correlation
+analysis alone does not establish independence.
+
+### Full Network Integration
+
+The NHPP generator was integrated with the
+NetworkSimulation class.
+
+A preliminary integration experiment was conducted
+using seed 42 and no warm-up period.
+
+| Metric | Result |
+|---|---:|
+| Scheduled arrivals | 28830 |
+| Observation duration (ms) | 48000 |
+| Departures at observation end | 28827 |
+| Remaining packets at observation end | 3 |
+| Observation throughput (packets/s) | 600.5625 |
+| Final departures after draining | 28830 |
+| Remaining packets after draining | 0 |
+| Drain duration (ms) | 7.5522 |
+| Mean latency (ms) | 739.1813 |
+| P99 latency (ms) | 2038.7104 |
+| Processed events | 170072 |
+
+Packet conservation was verified at the end of
+the observation period and after draining.
+
+### Current Limitations
+
+- All processing queues remain unlimited.
+- Manufacturing blocking is not yet implemented.
+- The final warm-up duration has not been selected.
+- Network-level performance statistics are not
+  yet fully integrated.
+- The preliminary latency results are based on
+  a single replication.
+- The latency calculations include packets
+  completed during the drain period.
+- Preliminary performance results must not be
+  interpreted as final baseline estimates.
+- The variance confidence intervals rely on
+  a normal approximation to large Poisson counts.
+- Statistical verification provides supporting
+  evidence rather than proof of correctness.

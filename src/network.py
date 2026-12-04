@@ -25,6 +25,8 @@ from src.distributions import (
     sample_service_time
 )
 from src.metrics import TimeWeightedStatistics
+from src.arrivals import NHPPArrivalGenerator
+from src.config import ARRIVAL_CONFIG, OBSERVATION_TIME
 
 
 class NetworkSimulation:
@@ -407,3 +409,40 @@ class NetworkSimulation:
         """Run the network simulation."""
 
         self.engine.run(until=until)
+
+    # NHPP Generator
+    def schedule_nhpp_arrivals(
+        self,
+        warmup_time=0.0,
+        observation_time=OBSERVATION_TIME,
+        min_rate=ARRIVAL_CONFIG["min_rate"],
+        peak_rate=ARRIVAL_CONFIG["peak_rate"]
+    ):
+        """Generate and schedule external NHPP arrivals."""
+
+        if (
+            self.engine.clock != 0.0
+            or not self.engine.fel.is_empty()
+            or self.arrival_count != 0
+            or self.next_packet_id != 1
+        ):
+            raise RuntimeError(
+                "NHPP arrivals must be scheduled "
+                "on a fresh simulation."
+            )
+
+        generator = NHPPArrivalGenerator(
+            rng=self.random_streams.arrival,
+            min_rate=min_rate,
+            peak_rate=peak_rate,
+            observation_time=observation_time,
+            warmup_time=warmup_time
+        )
+
+        arrival_times = generator.generate_arrivals()
+
+        for arrival_time in arrival_times:
+
+            self.schedule_arrival(arrival_time)
+
+        return arrival_times

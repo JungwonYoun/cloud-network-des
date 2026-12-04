@@ -4,6 +4,7 @@ Unit tests for the multi-node simulation architecture.
 
 import pytest
 
+from src.events import EventType
 from src.config import NODE_CONFIG
 from src.network import NetworkSimulation
 
@@ -450,3 +451,160 @@ def test_random_service_time_integration():
                 for visit in packet.visits
             )
         )
+
+# ==================================================
+# NHPP ARRIVAL INTEGRATION TESTS
+# ==================================================
+
+def test_nhpp_arrival_scheduling():
+
+    simulation = NetworkSimulation(seed=42)
+
+    arrivals = simulation.schedule_nhpp_arrivals(
+        observation_time=100.0
+    )
+
+    assert len(arrivals) > 0
+
+    assert len(simulation.engine.fel) == len(arrivals)
+
+    assert simulation.arrival_count == 0
+
+    assert simulation.next_packet_id == len(arrivals) + 1
+
+    assert simulation.engine.clock == 0.0
+
+
+def test_nhpp_arrival_reproducibility():
+
+    simulation1 = NetworkSimulation(seed=42)
+
+    simulation2 = NetworkSimulation(seed=42)
+
+    arrivals1 = simulation1.schedule_nhpp_arrivals(
+        observation_time=100.0
+    )
+
+    arrivals2 = simulation2.schedule_nhpp_arrivals(
+        observation_time=100.0
+    )
+
+    assert arrivals1 == arrivals2
+
+
+def test_nhpp_arrival_event_contents():
+
+    simulation = NetworkSimulation(seed=42)
+
+    arrivals = simulation.schedule_nhpp_arrivals(
+        observation_time=100.0
+    )
+
+    for packet_id, arrival_time in enumerate(
+        arrivals,
+        start=1
+    ):
+
+        event = simulation.engine.fel.pop()
+
+        assert event.packet_id == packet_id
+
+        assert event.node_id == simulation.initial_node
+
+        assert event.time == pytest.approx(arrival_time)
+
+        assert event.event_type == EventType.ARRIVAL
+
+    assert simulation.engine.fel.is_empty()
+
+
+def test_nhpp_packet_conservation():
+
+    simulation = NetworkSimulation(seed=42)
+
+    arrivals = simulation.schedule_nhpp_arrivals(
+        observation_time=1000.0
+    )
+
+    simulation.run(until=1000.0)
+
+    assert simulation.arrival_count == len(arrivals)
+
+    assert simulation.arrival_count == (
+        len(simulation.completed_packets)
+        + simulation.number_in_system
+    )
+
+    simulation.run()
+
+    assert len(simulation.completed_packets) == len(arrivals)
+
+    assert simulation.number_in_system == 0
+
+    assert simulation.engine.fel.is_empty()
+
+
+def test_nhpp_warmup_integration():
+
+    simulation = NetworkSimulation(seed=42)
+
+    arrivals = simulation.schedule_nhpp_arrivals(
+        warmup_time=100.0,
+        observation_time=200.0
+    )
+
+    expected_warmup_count = sum(
+        time < 100.0
+        for time in arrivals
+    )
+
+    simulation.run(until=100.0)
+
+    assert simulation.arrival_count == expected_warmup_count
+
+    simulation.run(until=300.0)
+
+    assert simulation.arrival_count == len(arrivals)
+
+    simulation.run()
+
+    assert len(simulation.completed_packets) == len(arrivals)
+
+    assert simulation.number_in_system == 0
+
+
+def test_duplicate_nhpp_scheduling():
+
+    simulation = NetworkSimulation(seed=42)
+
+    simulation.schedule_nhpp_arrivals(
+        observation_time=100.0
+    )
+
+    with pytest.raises(RuntimeError):
+
+        simulation.schedule_nhpp_arrivals(
+            observation_time=100.0
+        )
+
+
+def test_nhpp_scheduling_after_manual_arrival():
+
+    simulation = NetworkSimulation(seed=42)
+
+    simulation.schedule_arrival(1.0)
+
+    with pytest.raises(RuntimeError):
+
+        simulation.schedule_nhpp_arrivals()
+
+
+def test_nhpp_scheduling_after_simulation_started():
+
+    simulation = NetworkSimulation(seed=42)
+
+    simulation.run(until=10.0)
+
+    with pytest.raises(RuntimeError):
+
+        simulation.schedule_nhpp_arrivals()
