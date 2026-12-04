@@ -257,7 +257,45 @@ The tie-breaking rule is a modeling decision
 adopted to ensure consistent and reproducible
 event processing.
 
-## 13. Open Decisions
+## 13. Simulation Clock and Execution Boundaries
+
+The simulation clock is initialized at zero,
+and all simulation time values are expressed
+in milliseconds.
+
+The clock advances directly to the scheduled
+time of the next event rather than progressing
+through fixed time increments.
+
+Events cannot be scheduled before the current
+simulation time. Events scheduled at the current
+simulation time are permitted to support
+instantaneous transfers between nodes.
+
+The simulation engine supports two execution modes:
+
+- Fixed-time execution: processes events up to
+  and including a specified simulation time.
+- Event-list execution: continues until the
+  Future Event List becomes empty.
+
+Events scheduled beyond a specified execution
+boundary remain in the Future Event List,
+allowing the simulation to resume without
+resetting the system state.
+
+This design supports separate warm-up,
+observation, and potential drain phases.
+
+The observation period is 48,000 milliseconds
+following the warm-up period.
+
+The exact warm-up duration, statistical
+collection boundaries, and drain procedure
+will be determined during subsequent
+implementation and experimentation.
+
+## 14. Open Decisions
 
 The following items require further clarification,
 implementation, or experimental validation:
