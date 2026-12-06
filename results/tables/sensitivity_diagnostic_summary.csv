@@ -1,0 +1,3 @@
+metric,total_tests,normality_rejections,variance_reduction_positive,variance_reduction_negative,variance_reduction_zero,mean_variance_reduction_pct,min_variance_reduction_pct,max_variance_reduction_pct
+mean_latency_ms,30,1,27,3,0,63.08518231966011,-18.157169537355866,99.2896120758599
+p99_latency_ms,30,6,21,9,0,45.649851683631326,-47.943244019151756,99.91596037630288
