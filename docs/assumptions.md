@@ -4819,3 +4819,609 @@ The visualization module can regenerate the figures
 using the existing simulation and statistical
 analysis output tables without rerunning the
 simulation experiments.
+
+## 37. Final Recommendation and Project Evaluation
+
+### 37.1. Project Objective
+
+The objective of this project was to develop and
+evaluate a discrete-event simulation model of a
+distributed cloud edge-to-core network pipeline.
+
+The project investigated network performance,
+processing bottlenecks, and resource allocation
+strategies under time-varying traffic conditions.
+
+The primary optimization objective was to minimize
+end-to-end P99 latency subject to a budget of
+exactly two additional processing resources.
+
+
+### 37.2. Final Resource Allocation Recommendation
+
+Configuration B is the recommended resource
+allocation among the evaluated configurations.
+
+| Node | Baseline Servers | Recommended Servers | Additional Resources |
+|---|---:|---:|---:|
+| Node 1 | 3 | 4 | 1 |
+| Node 2 | 2 | 2 | 0 |
+| Node 3 | 4 | 4 | 0 |
+| Node 4 | 5 | 5 | 0 |
+| Node 5 | 3 | 3 | 0 |
+| Node 6 | 1 | 2 | 1 |
+| Node 7 | 4 | 4 | 0 |
+| Total | 22 | 24 | 2 |
+
+The recommended configuration distributes additional
+processing capacity between the ingress router
+and the security quarantine node.
+
+This allocation addresses both the primary ingress
+bottleneck and potential downstream congestion.
+
+
+### 37.3. Normal-Traffic Performance Improvement
+
+The following results summarize the performance
+of Configuration B relative to the baseline under
+normal traffic.
+
+| Metric | Baseline | Configuration B | Improvement |
+|---|---:|---:|---:|
+| Throughput (packets/s) | 599.85 | 599.85 | Approximately unchanged |
+| Mean latency (ms) | 804.21 | 24.15 | 97.00% reduction |
+| P99 latency (ms) | 2156.91 | 60.84 | 97.18% reduction |
+| Node 3 blocking probability | 0 | 0 | No observed blocking |
+
+Configuration B substantially reduced end-to-end
+latency while maintaining approximately the same
+network throughput.
+
+The estimated P99 latency of Configuration B was
+60.84 ms, with a 95% confidence interval of
+[54.53, 67.14] ms.
+
+The results demonstrate that latency improvements
+can be substantial even when aggregate throughput
+remains approximately unchanged.
+
+
+### 37.4. Statistical Evidence
+
+Common random numbers were used to synchronize
+stochastic inputs across resource configurations
+within each replication.
+
+Paired t-tests were conducted to compare P99
+latency among the four upgrade configurations.
+
+Under normal traffic, Configuration B demonstrated
+statistically significant improvements over all
+three alternative upgrades.
+
+| Alternative | Mean P99 Improvement (ms) | Holm-adjusted p-value |
+|---|---:|---:|
+| Configuration A | 45.5826 | 0.0021 |
+| Configuration C | 44.5229 | 0.0039 |
+| Configuration D | 41.7704 | 0.0022 |
+
+All three comparisons remained statistically
+significant at the 5% significance level after
+within-traffic Holm correction.
+
+These results provide statistical evidence supporting
+Configuration B among the evaluated alternatives.
+
+
+### 37.5. Bottleneck Migration
+
+The initial capacity analysis identified Node 1
+as the primary potential bottleneck under normal
+traffic.
+
+The baseline simulation confirmed substantial
+transient congestion at Node 1.
+
+However, increasing ingress processing capacity
+alone shifted the dominant waiting-time bottleneck
+toward downstream processing nodes.
+
+| Configuration | Waiting-Time Bottleneck | Mean Waiting Time (ms) |
+|---|---|---:|
+| Baseline | Node 1 | 782.26 |
+| Configuration A | Node 6 | 26.43 |
+| Configuration B | Node 5 | 3.83 |
+
+Configuration B reduced congestion at both
+Node 1 and Node 6.
+
+The findings demonstrate the importance of
+considering interactions between processing nodes
+rather than optimizing individual nodes in isolation.
+
+Bottleneck identification in this analysis is based
+on observed mean waiting times and should not be
+interpreted as a formal proof of throughput
+constraints.
+
+
+### 37.6. Traffic Sensitivity and Robustness
+
+The recommended resource allocation was evaluated
+under five different traffic scenarios.
+
+| Traffic Scenario | Baseline P99 (ms) | Configuration B P99 (ms) | Reduction |
+|---|---:|---:|---:|
+| Low | 48.51 | 37.47 | 22.74% |
+| Normal | 2156.91 | 60.84 | 97.18% |
+| Moderate-high | 5460.12 | 429.86 | 92.13% |
+| High | 9271.69 | 2149.48 | 76.82% |
+| Elevated background | 2510.98 | 61.20 | 97.56% |
+
+Configuration B achieved the lowest observed
+P99 latency across all five evaluated traffic
+scenarios.
+
+Among the 15 comparisons between Configuration B
+and alternative upgrade configurations:
+
+- Nine demonstrated statistically significant
+  improvements after within-traffic Holm correction.
+- Six demonstrated statistically significant
+  improvements after global Holm correction.
+
+Statistical superiority was not established under
+moderate-high and high traffic after Holm correction.
+
+Consequently, the results support the robustness
+of Configuration B within the evaluated conditions,
+but do not establish statistically significant
+superiority under every traffic scenario.
+
+
+### 37.7. Mean-Tail Latency Trade-off
+
+Configuration B achieved the lowest observed mean
+latency under low, normal, and elevated-background
+traffic.
+
+Configuration A achieved the lowest observed mean
+latency under moderate-high and high traffic.
+
+| Traffic Scenario | Lowest Mean Latency | Lowest P99 Latency |
+|---|---|---|
+| Low | B | B |
+| Normal | B | B |
+| Moderate-high | A | B |
+| High | A | B |
+| Elevated background | B | B |
+
+These findings demonstrate that resource allocation
+decisions depend on the selected performance
+objective.
+
+Configuration B remains the recommended allocation
+because P99 latency is the primary optimization
+metric.
+
+If minimizing average latency under heavier traffic
+were the primary objective, Configuration A could
+be a preferable candidate.
+
+
+### 37.8. Modeling Assumptions
+
+The simulation incorporates the following assumptions:
+
+- External arrivals follow a nonhomogeneous
+  Poisson process.
+- Traffic intensity follows a squared-sine function.
+- Service times follow the specified probability
+  distributions.
+- Routing probabilities remain fixed.
+- Queues follow a FIFO discipline.
+- Transmission delays between nodes are zero.
+- Node 3 capacity includes both waiting and
+  in-service packets.
+- Manufacturing blocking follows a
+  blocking-after-service policy.
+- Additional processing resources have equal
+  unit costs for allocation purposes.
+
+The log-normal service parameters were interpreted
+as arithmetic mean and standard deviation.
+
+Node 6 forwards packets directly to Node 7,
+following the explicit routing specification.
+
+These assumptions define the scope of the
+implemented simulation model.
+
+
+### 37.9. Experimental Limitations
+
+#### 37.9.1. Synthetic Traffic
+
+The arrival intensity functions were designed
+to represent plausible compressed peak-hour
+traffic patterns.
+
+They were not calibrated using empirical cloud
+network traffic data.
+
+Abrupt traffic bursts, multiple daily peaks,
+and more complex arrival dependencies were
+not explicitly modeled.
+
+Traffic sensitivity analysis was conducted to
+reduce dependence on a single arrival parameter
+configuration.
+
+
+#### 37.9.2. Replication Count
+
+Eight independent replications were used for
+each experimental condition.
+
+Although this replication count satisfies the
+specified experimental requirement, it limits
+statistical power and the precision of estimated
+performance differences.
+
+Additional independent replications could improve
+the reliability of comparisons under heavier
+traffic conditions.
+
+
+#### 37.9.3. Warm-up Selection
+
+Warm-up durations were selected using Welch's
+method and empirical stabilization criteria.
+
+The selected durations were:
+
+- 3000 ms for a background arrival rate of
+  0.30 packets/ms.
+- 5000 ms for a background arrival rate of
+  0.45 packets/ms.
+
+These durations reduce initialization effects
+but do not mathematically establish convergence
+to an exact stationary distribution.
+
+The main observation period contains time-varying
+traffic and is therefore not treated as a
+stationary queueing system.
+
+
+#### 37.9.4. Finite Observation Period
+
+Each main simulation used a 48-second observation
+period following warm-up.
+
+A drain period was used to complete packets
+arriving during the observation window.
+
+This approach avoids excluding unfinished
+observation-cohort packets from latency
+measurements.
+
+However, finite-horizon performance does not
+establish long-term network stability.
+
+
+#### 37.9.5. Absence of Observed Blocking
+
+No manufacturing blocking was observed in the
+200 main experimental configuration runs.
+
+Blocking functionality was verified separately
+using controlled deterministic test scenarios.
+
+Therefore, implementation correctness was
+evaluated, but the performance impact of
+blocking could not be meaningfully quantified
+under the selected main experimental conditions.
+
+
+### 37.10. Statistical Limitations
+
+#### 37.10.1. Paired t-test Assumptions
+
+Shapiro-Wilk diagnostics identified potential
+departures from normality in seven of the
+60 paired comparisons.
+
+The small replication count also limits the
+ability of normality tests to detect deviations.
+
+Exact sign tests were conducted as supplementary
+nonparametric robustness checks.
+
+However, sign tests evaluate the direction of
+paired differences rather than their mean
+magnitude and therefore address a different
+statistical hypothesis.
+
+
+#### 37.10.2. Common Random Numbers
+
+Estimated variance reduction was positive in
+48 of the 60 evaluated paired comparisons.
+
+Negative variance reduction was observed in
+the remaining 12 comparisons.
+
+CRN therefore improved estimated comparison
+efficiency in most cases but did not guarantee
+variance reduction.
+
+The reported variance reduction estimates were
+calculated from observed sample variances and
+covariances rather than separately executed
+independent-random-number experiments.
+
+
+#### 37.10.3. Multiple Comparisons
+
+Holm correction was applied to account for
+multiple statistical comparisons.
+
+Within-traffic and global corrections were
+reported separately.
+
+The global correction was applied across the
+30 comparisons for each latency metric.
+
+Individual confidence intervals were not
+adjusted to provide simultaneous coverage.
+
+Nonsignificant comparisons should not be
+interpreted as evidence of equivalence.
+
+
+#### 37.10.4. Post-selection Inference
+
+Configuration B was selected after evaluating
+the observed upgrade performance.
+
+The same experimental dataset was used to
+compare Configuration B with the alternatives.
+
+Although multiple comparison corrections were
+applied, an independent confirmatory experiment
+using newly selected replication seeds was not
+conducted.
+
+The statistical findings should therefore be
+interpreted as evidence within the evaluated
+experimental design rather than independent
+confirmatory validation.
+
+
+### 37.11. Optimization Limitations
+
+The resource allocation search was not exhaustive.
+
+With seven processing nodes and two identical
+additional resources, there are 28 possible
+allocation combinations when repeated allocation
+to the same node is permitted.
+
+Four candidate allocations were evaluated.
+
+The candidate configurations were selected
+using theoretical capacity analysis and
+observed network bottlenecks.
+
+Configuration B is therefore recommended among
+the evaluated candidates rather than established
+as the globally optimal resource allocation.
+
+The optimization also assumes equal unit costs
+for additional processing resources.
+
+Actual deployment costs, energy consumption,
+hardware heterogeneity, and service-level
+agreement violation rates were not explicitly
+incorporated into the optimization objective.
+
+
+### 37.12. Verification and Validation Scope
+
+The project distinguishes implementation
+verification from real-world model validation.
+
+Implementation verification included:
+
+- Automated unit tests.
+- M/M/1 analytical comparisons.
+- Routing probability verification.
+- NHPP arrival diagnostics.
+- Finite buffer verification.
+- Manufacturing blocking verification.
+- Packet conservation checks.
+- Little's Law verification.
+- CRN synchronization verification.
+- Resource allocation constraint verification.
+- Experimental output verification.
+
+The model was not calibrated or validated
+against empirical measurements from an actual
+distributed cloud network.
+
+Consequently, the findings describe performance
+within the specified simulation model and
+should not be interpreted as guaranteed
+real-world deployment outcomes.
+
+
+### 37.13. Final Repository Documentation
+
+The repository README was completed to provide:
+
+- Project objectives and background.
+- Network architecture.
+- Simulation methodology.
+- Experimental design.
+- Resource allocation configurations.
+- Key performance findings.
+- Statistical comparison results.
+- Final resource allocation recommendation.
+- Verification results.
+- Repository structure.
+- Installation instructions.
+- Experiment reproduction commands.
+- Modeling assumptions and limitations.
+- Author and contribution information.
+
+All nine local image and documentation links
+in the README were verified successfully.
+
+
+### 37.14. Final Repository Verification
+
+The repository was evaluated using a final
+verification procedure.
+
+The verification covered:
+
+- Python environment availability.
+- Dependency consistency.
+- Automated unit tests.
+- Required project files.
+- Core simulation modules.
+- Experiment modules.
+- Python syntax.
+- Experimental output record counts.
+- Optimization figure file signatures.
+- Experimental design consistency.
+- Replication seed consistency.
+- Observation and warm-up durations.
+- Resource allocation constraints.
+- Duplicate experimental records.
+- Unwanted tracked environment and cache files.
+
+All reported final repository verification
+checks passed.
+
+The automated test suite contained 257 tests,
+which passed during final verification.
+
+
+### 37.15. Fresh Environment Verification
+
+A temporary Python virtual environment was
+created independently of the existing project
+development environment.
+
+The dependencies were installed using the
+repository's requirements.txt file.
+
+The verification procedure included:
+
+1. Dependency installation.
+2. Dependency consistency verification.
+3. Automated unit test execution.
+4. Baseline statistical analysis.
+5. Upgrade statistical analysis.
+6. Traffic sensitivity statistical analysis.
+7. Robustness evaluation.
+8. Optimization figure regeneration.
+
+All reported execution checks completed
+successfully.
+
+The optimization visualization module generated
+and verified all 20 expected figure files.
+
+Following regeneration, Git reported no changes
+to the tracked CSV result tables or PNG figures.
+
+Changes were reported for the regenerated
+optimization PDF files.
+
+These PDF changes may reflect generation
+metadata differences, although the internal
+PDF contents were not independently compared.
+
+The previously committed PDF versions were
+retained to avoid unnecessary repository changes.
+
+The fresh environment verification supports
+dependency installation and analysis
+reproducibility on the development platform.
+
+It does not establish cross-platform compatibility
+or complete end-to-end simulation reproducibility
+from an empty results directory.
+
+
+### 37.16. Future Research
+
+Potential extensions of the project include:
+
+- Increasing the number of independent
+  replications.
+- Conducting independent confirmatory experiments.
+- Evaluating all 28 resource allocation
+  combinations.
+- Investigating alternative traffic intensity
+  functions.
+- Modeling bursty and correlated arrivals.
+- Evaluating additional blocking-intensive
+  traffic conditions.
+- Incorporating dynamic routing policies.
+- Incorporating heterogeneous resource costs.
+- Evaluating energy consumption and SLA
+  violation rates.
+- Calibrating and validating the model using
+  real-world network measurements.
+- Investigating multi-objective resource
+  allocation strategies.
+
+These extensions could improve the generalizability
+and practical applicability of the findings.
+
+
+### 37.17. Final Conclusion
+
+This project developed a modular discrete-event
+simulation framework for evaluating a distributed
+cloud edge-to-core network pipeline.
+
+The baseline analysis identified substantial
+transient congestion at the ingress router
+under normal peak-hour traffic.
+
+Resource allocation experiments demonstrated
+that increasing capacity at the primary
+bottleneck alone could shift congestion
+toward downstream processing nodes.
+
+Distributing additional resources between
+Nodes 1 and 6 achieved a more effective
+reduction in end-to-end P99 latency among
+the evaluated configurations.
+
+Under normal traffic, Configuration B reduced
+P99 latency by approximately 97.18% and mean
+latency by approximately 97.00%, while
+maintaining approximately unchanged throughput.
+
+Configuration B also achieved the lowest
+observed P99 latency across all five evaluated
+traffic scenarios.
+
+The statistical analysis, sensitivity experiments,
+and bottleneck migration analysis collectively
+support the recommendation of Configuration B
+within the scope of the implemented simulation
+model and evaluated experimental conditions.
+
+The project demonstrates the importance of
+system-wide performance analysis, statistical
+evaluation, and traffic sensitivity assessment
+when making resource allocation decisions
+in distributed network systems.
