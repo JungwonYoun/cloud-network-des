@@ -2767,3 +2767,779 @@ Generated figures:
 - `baseline_littles_law_verification`
 
 Each figure is exported in both PNG and PDF formats.
+
+## 31. Bottleneck Identification and Resource Allocation Strategy
+
+### 31.1. Objective
+
+The objective of resource optimization is to improve network
+performance by allocating exactly two additional processing
+resources to the existing network.
+
+The primary optimization metric is P99 end-to-end latency.
+
+Mean latency, throughput, node utilization, queue length,
+waiting time, and blocking probability are considered
+secondary performance metrics.
+
+### 31.2. Theoretical Bottleneck Identification
+
+The nominal processing capacity of node i is defined as:
+
+    C_i = c_i / E[S_i]
+
+where:
+
+- c_i: number of parallel servers at node i.
+- E[S_i]: expected service time at node i.
+
+To account for probabilistic routing, the effective
+capacity relative to external network arrivals is:
+
+    C_external_i = C_i / p_i
+
+where p_i is the probability that an external packet
+visits node i.
+
+| Node | Servers | Visit Probability | Capacity (packets/s) | External Capacity (packets/s) |
+|---|---:|---:|---:|---:|
+| 1 | 3 | 1.00 | 750.00 | 750.00 |
+| 2 | 2 | 1.00 | 1000.00 | 1000.00 |
+| 3 | 4 | 0.90 | 1714.29 | 1904.76 |
+| 4 | 5 | 0.54 | 923.11 | 1709.46 |
+| 5 | 3 | 0.36 | 375.00 | 1041.67 |
+| 6 | 1 | 0.10 | 100.00 | 1000.00 |
+| 7 | 4 | 1.00 | 1142.86 | 1142.86 |
+
+Node 1 has the lowest nominal external processing capacity.
+
+### 31.3. Time-Varying Traffic Demand
+
+The baseline arrival intensity during the observation
+period is defined as:
+
+    lambda(t) = 300 + 600 * sin^2(pi * t / 48)
+
+where t is measured in seconds relative to the beginning
+of the observation period.
+
+The average arrival rate is 600 packets/s, while the
+maximum arrival rate is 900 packets/s.
+
+Node 1 has a nominal processing capacity of 750 packets/s.
+
+The expected arrival intensity exceeds this capacity
+between 16 and 32 seconds of the observation period.
+
+This interval represents approximately 33.33% of the
+48-second observation period.
+
+Consequently, substantial queue accumulation can occur
+during peak traffic despite average utilization below 100%.
+
+### 31.4. Empirical Bottleneck Identification
+
+The eight baseline replications provide the following
+node-level performance estimates.
+
+| Node | Utilization (%) | Average Queue Length | Mean Waiting Time (ms) | Mean Residence Time (ms) |
+|---|---:|---:|---:|---:|
+| 1 | 79.9862 | 469.2130 | 782.2575 | 786.2581 |
+| 2 | 59.8211 | 0.5468 | 0.9116 | 2.9063 |
+| 3 | 31.5132 | 0.0108 | 0.0200 | 2.3549 |
+| 4 | 35.0262 | 0.0154 | 0.0475 | 5.4551 |
+| 5 | 57.5555 | 0.4025 | 1.8631 | 9.8564 |
+| 6 | 59.9300 | 1.0213 | 17.0029 | 26.9970 |
+| 7 | 52.4913 | 0.1378 | 0.2297 | 3.7299 |
+
+Node 1 exhibits:
+
+- The lowest nominal external processing capacity.
+- The highest average utilization.
+- The largest average queue length.
+- The longest mean waiting time.
+- The longest mean residence time.
+
+Approximately 99.49% of Node 1 residence time is
+attributable to queueing delay.
+
+Both theoretical and empirical evidence identify Node 1
+as the primary bottleneck under baseline traffic conditions.
+
+Node 6 is identified as a potential secondary bottleneck
+because it exhibits the second-longest waiting and
+residence times.
+
+### 31.5. Resource Allocation Candidates
+
+Four upgrade configurations are selected.
+
+| Configuration | Additional Resources | Total Servers |
+|---|---|---:|
+| Baseline | None | 22 |
+| A | Node 1: +2 | 24 |
+| B | Node 1: +1, Node 6: +1 | 24 |
+| C | Node 1: +1, Node 5: +1 | 24 |
+| D | Node 1: +1, Node 2: +1 | 24 |
+
+Configuration A is the initial proposed solution because
+it allocates both resources to the primary bottleneck.
+
+Configuration B distributes resources between the primary
+bottleneck and the node with the second-longest waiting time.
+
+Configuration C increases capacity at the ingress router
+and GPU compute cluster.
+
+Configuration D increases capacity at the ingress router
+and DPI/firewall stage, both of which process every
+external packet.
+
+### 31.6. Expected Effects
+
+| Node 1 Metric | Baseline | One Additional Server | Two Additional Servers |
+|---|---:|---:|---:|
+| Servers | 3 | 4 | 5 |
+| Capacity (packets/s) | 750 | 1000 | 1250 |
+| Average Offered Load Ratio (%) | 80 | 60 | 48 |
+| Peak Offered Load Ratio (%) | 120 | 90 | 72 |
+
+Adding one server to Node 1 is theoretically sufficient
+to raise its nominal processing capacity above the
+maximum expected external arrival intensity.
+
+However, stochastic queueing delays may still occur.
+
+Allocating the second resource to another processing node
+may therefore produce greater network-wide improvements
+than allocating both resources to Node 1.
+
+This hypothesis will be evaluated through simulation.
+
+### 31.7. Experimental Design
+
+| Parameter | Value |
+|---|---|
+| Upgrade configurations | 4 |
+| Replications per configuration | 8 |
+| Additional simulation runs | 32 |
+| Replication seeds | 2000-2007 |
+| Warm-up duration | 3000 ms |
+| Observation duration | 48000 ms |
+| Minimum arrival rate | 0.3 packets/ms |
+| Peak arrival rate | 0.9 packets/ms |
+| Common Random Numbers | Enabled |
+| Post-observation drainage | Enabled |
+| Confidence level | 95% |
+| Primary optimization metric | P99 latency |
+
+The same replication seeds are used across configurations
+to support paired statistical comparisons.
+
+Different replication seeds are used within each
+configuration to obtain independent replications.
+
+The previously generated baseline results are reused
+because they were obtained under the same experimental
+conditions.
+
+### 31.8. Limitations
+
+The theoretical capacity calculations represent nominal
+processing capacities and do not fully capture stochastic
+variability, blocking, or transient queue accumulation.
+
+The four selected upgrade configurations constitute
+a targeted comparison rather than an exhaustive search
+of all feasible resource allocations.
+
+Configuration A is an initial proposed solution,
+not a predetermined optimal solution.
+
+The final recommendation will be based on simulation
+results, paired statistical comparisons, and traffic
+sensitivity analysis.
+
+## 32. Resource Upgrade Experiment Results
+
+### 32.1. Experimental Execution
+
+Four resource upgrade configurations were evaluated
+using eight independent replications per configuration.
+
+The experiment was implemented in:
+
+`experiments/run_upgrades.py`
+
+A total of 32 additional simulation runs were completed.
+
+All configurations used exactly 24 processing servers,
+representing an increase of two resources relative to
+the baseline network.
+
+The total execution time was 175.98 seconds.
+
+### 32.2. Experiment Verification
+
+| Verification Item | Result |
+|---|---|
+| Resource allocation | PASS |
+| Replication completeness | 32/32 PASS |
+| Seed consistency | PASS |
+| CRN configuration | PASS |
+| Packet conservation | PASS |
+| Latency completeness | PASS |
+| Node occupancy consistency | PASS |
+| Node population consistency | PASS |
+| Corrected Little's Law L | 224/224 PASS |
+| Corrected Little's Law Lq | 224/224 PASS |
+
+All upgrade experiment verification checks passed.
+
+### 32.3. Network Performance Results
+
+| Configuration | Throughput (packets/s) | Mean Latency (ms) | P99 Latency (ms) |
+|---|---:|---:|---:|
+| Baseline | 599.8490 | 804.2105 | 2156.9126 |
+| A | 599.8516 | 25.9941 | 106.4209 |
+| B | 599.8516 | 24.1482 | 60.8383 |
+| C | 599.8516 | 25.5330 | 105.3612 |
+| D | 599.8542 | 24.4287 | 102.6087 |
+
+| Configuration | Mean Latency Reduction (%) | P99 Latency Reduction (%) |
+|---|---:|---:|
+| A | 96.7677 | 95.0661 |
+| B | 96.9973 | 97.1794 |
+| C | 96.8251 | 95.1152 |
+| D | 96.9624 | 95.2428 |
+
+All four upgrades substantially reduced network latency
+while maintaining approximately the same throughput.
+
+No Node 3 blocking events were observed.
+
+Configuration B achieved the lowest observed mean and
+P99 latency.
+
+Configuration B also achieved lower P99 latency than
+each alternative in all eight replication pairs.
+
+### 32.4. Node-Level Performance Analysis
+
+#### Mean Waiting Time (ms)
+
+| Node | Baseline | A | B | C | D |
+|---|---:|---:|---:|---:|---:|
+| 1 | 782.2575 | 0.2948 | 1.5032 | 1.5032 | 1.5032 |
+| 2 | 0.9116 | 2.7073 | 2.2392 | 2.2392 | 0.1481 |
+| 3 | 0.0200 | 0.0474 | 0.0433 | 0.0433 | 0.0246 |
+| 4 | 0.0475 | 0.1110 | 0.1026 | 0.1026 | 0.0753 |
+| 5 | 1.8631 | 3.9465 | 3.8286 | 0.5879 | 3.6852 |
+| 6 | 17.0029 | 26.4289 | 1.1093 | 26.3415 | 26.2090 |
+| 7 | 0.2297 | 0.4239 | 0.4268 | 0.4499 | 0.3658 |
+
+#### Average Queue Length
+
+| Node | Baseline | A | B | C | D |
+|---|---:|---:|---:|---:|---:|
+| 1 | 469.2130 | 0.1768 | 0.9017 | 0.9017 | 0.9017 |
+| 2 | 0.5468 | 1.6239 | 1.3431 | 1.3431 | 0.0888 |
+| 3 | 0.0108 | 0.0256 | 0.0234 | 0.0234 | 0.0133 |
+| 4 | 0.0154 | 0.0360 | 0.0332 | 0.0332 | 0.0244 |
+| 5 | 0.4025 | 0.8529 | 0.8275 | 0.1270 | 0.7964 |
+| 6 | 1.0213 | 1.5891 | 0.0665 | 1.5837 | 1.5756 |
+| 7 | 0.1378 | 0.2543 | 0.2560 | 0.2699 | 0.2195 |
+
+### 32.5. Bottleneck Shifting
+
+Configuration A substantially reduced congestion at
+Node 1 by increasing its server count from three to five.
+
+However, Node 6 mean waiting time increased from
+17.0029 ms to 26.4289 ms, despite approximately unchanged
+average utilization.
+
+This observation indicates that the dominant queueing
+delay shifted from Node 1 to Node 6.
+
+One plausible explanation is that the limited capacity
+of Node 1 in the baseline network partially smooths
+downstream traffic during peak periods.
+
+Increasing Node 1 capacity may allow peak traffic to
+propagate more rapidly to downstream processing nodes.
+
+This mechanism is consistent with the observed increases
+in waiting times at Nodes 2, 5, and 6.
+
+However, time-resolved downstream arrival intensities
+were not directly measured in this experiment.
+
+Therefore, traffic smoothing is presented as a plausible
+explanation rather than a verified causal mechanism.
+
+### 32.6. Effectiveness of Configuration B
+
+Configuration B allocates one additional server to
+Node 1 and one additional server to Node 6.
+
+| Metric | Baseline | Configuration A | Configuration B |
+|---|---:|---:|---:|
+| Node 1 utilization (%) | 79.9862 | 47.9917 | 59.9896 |
+| Node 1 mean waiting time (ms) | 782.2575 | 0.2948 | 1.5032 |
+| Node 6 utilization (%) | 59.9300 | 59.9300 | 29.9636 |
+| Node 6 mean waiting time (ms) | 17.0029 | 26.4289 | 1.1093 |
+| Network mean latency (ms) | 804.2105 | 25.9941 | 24.1482 |
+| Network P99 latency (ms) | 2156.9126 | 106.4209 | 60.8383 |
+
+Compared with Configuration A, Configuration B slightly
+increases waiting time at Node 1 but substantially
+reduces waiting time at Node 6.
+
+Node 6 mean waiting time decreases by approximately
+95.80% relative to Configuration A.
+
+Configuration B reduces network P99 latency by
+approximately 42.83% relative to Configuration A.
+
+These results suggest that distributing resources
+between the primary and secondary congestion points
+is more effective than concentrating both resources
+at the primary bottleneck under baseline traffic.
+
+Node 5 exhibits the longest remaining mean waiting
+time under Configuration B, at 3.8286 ms.
+
+However, its congestion is substantially smaller
+than that observed at Node 1 in the baseline network.
+
+### 32.7. Output Files
+
+- `results/tables/upgrades_network.csv`
+- `results/tables/upgrades_nodes.csv`
+- `results/tables/upgrades_littles_law.csv`
+- `results/tables/upgrades_verification.csv`
+
+Execution command:
+
+    python -m experiments.run_upgrades
+
+
+## 33. Common Random Numbers Synchronization Verification
+
+### 33.1. Objective
+
+Common Random Numbers (CRN) are used to synchronize
+exogenous stochastic inputs across resource configurations.
+
+The verification module is implemented in:
+
+`experiments/verify_upgrade_crn.py`
+
+### 33.2. Saved Experiment Pairing
+
+The saved baseline and upgrade results contain
+40 simulation observations across five configurations.
+
+All configurations use the same eight replication
+seeds, ranging from 2000 to 2007.
+
+| Seed | Observation Arrivals per Configuration |
+|---|---:|
+| 2000 | 28775 |
+| 2001 | 28867 |
+| 2002 | 28738 |
+| 2003 | 28708 |
+| 2004 | 28837 |
+| 2005 | 28735 |
+| 2006 | 28803 |
+| 2007 | 28860 |
+
+Seed pairing, experimental settings, and observation
+arrival count consistency checks passed.
+
+### 33.3. Packet-Level Synchronization
+
+Detailed packet-level synchronization was verified
+using representative seed 2000.
+
+All five configurations were simulated using identical
+traffic parameters and observation settings.
+
+A total of 29,669 packets were processed in each
+configuration, including 894 warm-up arrivals.
+
+| Comparison | Matched Packets | Matched Paths | Matched Service Times |
+|---|---:|---:|---:|
+| Baseline vs. A | 29669 | 29669 | 145414 |
+| Baseline vs. B | 29669 | 29669 | 145414 |
+| Baseline vs. C | 29669 | 29669 | 145414 |
+| Baseline vs. D | 29669 | 29669 | 145414 |
+
+The maximum absolute service time difference was
+approximately 7.276e-12 ms.
+
+This difference is consistent with floating-point
+arithmetic error and is below the verification
+tolerance of 1e-8 ms.
+
+All packet-level synchronization checks passed.
+
+### 33.4. Endogenous Performance Differences
+
+| Comparison | Packets with Different End-to-End Latency |
+|---|---:|
+| Baseline vs. A | 23739 |
+| Baseline vs. B | 23928 |
+| Baseline vs. C | 23875 |
+| Baseline vs. D | 24314 |
+
+The results demonstrate that exogenous packet
+characteristics are synchronized while endogenous
+performance outcomes can differ as resource
+allocations change.
+
+### 33.5. Limitations
+
+Saved experiment pairing was verified for all
+eight replication seeds.
+
+Detailed packet-level synchronization was verified
+for one representative seed rather than all seeds.
+
+Successful synchronization does not guarantee
+variance reduction for every performance metric
+or configuration comparison.
+
+### 33.6. Reproducibility
+
+Execution command:
+
+    python -m experiments.verify_upgrade_crn
+
+Output file:
+
+`results/tables/upgrade_crn_verification.csv`
+
+
+## 34. Statistical Comparison of Resource Configurations
+
+### 34.1. Objective
+
+The objective is to determine whether differences
+in network latency across upgrade configurations
+are statistically significant.
+
+P99 latency is the primary optimization metric.
+
+Mean latency is evaluated as a secondary metric.
+
+The statistical analysis is implemented in:
+
+`experiments/analyze_upgrades.py`
+
+### 34.2. Confidence Interval Estimation
+
+Student's t-distribution is used to construct
+95% confidence intervals from eight independent
+replication-level observations per configuration.
+
+The degrees of freedom are seven.
+
+A total of 20 network-level and 315 node-level
+confidence intervals were calculated.
+
+#### P99 Latency
+
+| Configuration | Mean (ms) | Standard Deviation | 95% CI |
+|---|---:|---:|---|
+| Baseline | 2156.912571 | 91.067252 | [2080.778443, 2233.046699] |
+| A | 106.420868 | 15.746918 | [93.256115, 119.585621] |
+| B | 60.838277 | 7.542654 | [54.532461, 67.144093] |
+| C | 105.361166 | 17.478941 | [90.748406, 119.973926] |
+| D | 102.608695 | 14.361123 | [90.602496, 114.614895] |
+
+#### Mean Latency
+
+| Configuration | Mean (ms) | Standard Deviation | 95% CI |
+|---|---:|---:|---|
+| Baseline | 804.210503 | 34.807118 | [775.111024, 833.309982] |
+| A | 25.994131 | 0.498854 | [25.577079, 26.411184] |
+| B | 24.148202 | 0.475594 | [23.750596, 24.545809] |
+| C | 25.533040 | 0.522860 | [25.095918, 25.970162] |
+| D | 24.428682 | 0.408931 | [24.086807, 24.770557] |
+
+### 34.3. Paired t-test Methodology
+
+Replication observations are paired by seed.
+
+For configurations X and Y, the paired difference
+is defined as:
+
+    D_i = X_i - Y_i
+
+The hypotheses are:
+
+    H0: E[D] = 0
+    H1: E[D] != 0
+
+The paired t-statistic is:
+
+    t = mean(D) / (std(D) / sqrt(n))
+
+where n = 8 and df = 7.
+
+Two-sided paired t-tests are performed at a
+significance level of 0.05.
+
+The unit of statistical analysis is the replication
+pair rather than the individual packet.
+
+### 34.4. Multiple Comparison Adjustment
+
+Configuration A was initially proposed based on
+the identification of Node 1 as the primary
+bottleneck.
+
+Configuration B subsequently exhibited the best
+observed performance.
+
+Because the preferred configuration was selected
+after observing the experiment results, all six
+pairwise comparisons among the four upgrade
+configurations are evaluated.
+
+Holm correction is applied separately to the
+six comparisons for each latency metric.
+
+P99 latency is treated as the primary family
+of statistical comparisons.
+
+Mean latency is treated as a secondary family.
+
+This procedure controls the family-wise error rate
+within each metric family, subject to the validity
+of the individual hypothesis tests.
+
+### 34.5. Paired t-test Results: P99 Latency
+
+Differences are defined as the first configuration
+minus the second configuration.
+
+| Comparison | Mean Difference (ms) | t-statistic | Raw p-value | Holm p-value | Better Configuration |
+|---|---:|---:|---:|---:|---|
+| A - B | 45.582591 | 6.466032 | 0.000345 | 0.002070 | B |
+| A - C | 1.059702 | 0.476806 | 0.648026 | 0.648026 | Not significant |
+| A - D | 3.812173 | 4.553485 | 0.002625 | 0.007876 | D |
+| B - C | -44.522889 | -5.438557 | 0.000968 | 0.003871 | B |
+| B - D | -41.770418 | -6.208486 | 0.000442 | 0.002208 | B |
+| C - D | 2.752470 | 1.289408 | 0.238224 | 0.476447 | Not significant |
+
+Configuration B achieved significantly lower mean
+replication-level P99 latency than all three
+tested alternatives after Holm correction.
+
+#### Improvement Relative to Configuration B
+
+The differences below are reoriented as the
+alternative configuration minus Configuration B.
+
+| Comparison | Mean Improvement (ms) | Pointwise 95% CI |
+|---|---:|---|
+| A - B | 45.582591 | [28.913064, 62.252118] |
+| C - B | 44.522889 | [25.164830, 63.880947] |
+| D - B | 41.770418 | [25.861331, 57.679505] |
+
+All three confidence intervals exclude zero.
+
+These intervals are unadjusted pointwise confidence
+intervals. Statistical significance is determined
+using Holm-adjusted p-values.
+
+### 34.6. Paired t-test Results: Mean Latency
+
+| Comparison | Mean Difference (ms) | t-statistic | Raw p-value | Holm p-value | Better Configuration |
+|---|---:|---:|---:|---:|---|
+| A - B | 1.845929 | 8.022538 | 0.000090 | 0.000358 | B |
+| A - C | 0.461091 | 6.348488 | 0.000386 | 0.001157 | C |
+| A - D | 1.565449 | 17.366922 | 0.000001 | 0.000003 | D |
+| B - C | -1.384838 | -5.106460 | 0.001389 | 0.002779 | B |
+| B - D | -0.280480 | -1.163568 | 0.282722 | 0.282722 | Not significant |
+| C - D | 1.104358 | 10.030312 | 0.000021 | 0.000105 | D |
+
+Configuration B achieved significantly lower mean
+latency than Configurations A and C.
+
+However, the difference between Configurations B
+and D was not statistically significant.
+
+The pointwise 95% confidence interval for B - D
+was [-0.850476, 0.289516] ms.
+
+This result does not establish equivalence between
+the two configurations.
+
+Configuration B remains the preferred candidate
+because P99 latency is the primary optimization metric.
+
+### 34.7. Normality Diagnostics
+
+The Shapiro-Wilk test is applied to the paired
+differences rather than individual configuration
+observations.
+
+| Comparison | P99 Shapiro p-value | Mean Latency Shapiro p-value |
+|---|---:|---:|
+| A vs. B | 0.775850 | 0.148567 |
+| A vs. C | 0.000110 | 0.101024 |
+| A vs. D | 0.718908 | 0.688911 |
+| B vs. C | 0.972135 | 0.312976 |
+| B vs. D | 0.886108 | 0.111213 |
+| C vs. D | 0.004386 | 0.746960 |
+
+Normality was rejected for the P99 differences
+between A and C and between C and D at the
+nominal 0.05 significance level.
+
+These comparisons should therefore be interpreted
+with additional caution.
+
+Normality was not rejected for any P99 comparison
+involving Configuration B.
+
+However, the small sample size limits the power
+of the normality tests.
+
+Failure to reject normality does not establish
+that the paired differences are normally distributed.
+
+### 34.8. CRN Variance Reduction Diagnostics
+
+The variance of paired differences is defined as:
+
+    Var(X - Y) = Var(X) + Var(Y) - 2 * Cov(X, Y)
+
+The estimated variance reduction percentage is:
+
+    VR = (1 - Var(D) / (Var(X) + Var(Y))) * 100
+
+Positive values indicate estimated variance reduction
+relative to an uncorrelated comparison.
+
+Negative values indicate estimated variance increase.
+
+#### P99 Latency
+
+| Comparison | Paired Correlation | Estimated Variance Reduction (%) |
+|---|---:|---:|
+| A vs. B | -0.390288 | -30.411538 |
+| A vs. C | 0.933665 | 92.860399 |
+| A vs. D | 0.991849 | 98.765494 |
+| B vs. C | -0.658950 | -47.943244 |
+| B vs. D | -0.456927 | -37.619548 |
+| C vs. D | 0.946749 | 92.876515 |
+
+#### Mean Latency
+
+| Comparison | Paired Correlation | Estimated Variance Reduction (%) |
+|---|---:|---:|
+| A vs. B | 0.108541 | 10.841724 |
+| A vs. C | 0.920208 | 91.919205 |
+| A vs. D | 0.860500 | 84.377682 |
+| B vs. C | -0.178539 | -17.774032 |
+| B vs. D | -0.183646 | -18.157170 |
+| C vs. D | 0.803568 | 77.989539 |
+
+CRN substantially reduced the estimated variance
+of several configuration comparisons.
+
+However, negative correlations were observed for
+all P99 comparisons involving Configuration B.
+
+Consequently, CRN did not provide estimated
+variance reduction for these comparisons.
+
+This does not indicate incorrect CRN implementation.
+
+CRN synchronization and variance reduction
+effectiveness are distinct properties.
+
+The different resource allocation at Node 6 may
+contribute to the different responses of
+Configuration B to synchronized stochastic inputs.
+
+This explanation remains a hypothesis.
+
+The variance reduction estimates are based on
+sample variances and covariances rather than
+separate independent-random-number experiments.
+
+### 34.9. Statistical Analysis Verification
+
+| Verification Item | Result |
+|---|---|
+| Network confidence intervals | 20/20 PASS |
+| Node confidence intervals | 315/315 PASS |
+| Paired t-tests | 12/12 PASS |
+| Paired difference records | 96/96 PASS |
+| Manual t-statistic verification | PASS |
+| Manual p-value verification | PASS |
+| Holm adjustment consistency | PASS |
+
+All statistical analysis implementation checks passed.
+
+### 34.10. Provisional Recommendation
+
+Configuration B is selected as the preferred
+resource allocation under baseline traffic conditions.
+
+The proposed allocation is:
+
+- Node 1: one additional server.
+- Node 6: one additional server.
+
+The configuration achieves:
+
+- Mean latency of 24.1482 ms.
+- Mean replication-level P99 latency of 60.8383 ms.
+- P99 latency reduction of 97.1794% relative to baseline.
+- Mean latency reduction of 96.9973% relative to baseline.
+- Throughput of approximately 599.85 packets/s.
+- Significant P99 improvement over all three alternatives
+  after Holm correction.
+
+The recommendation remains provisional until its
+robustness under alternative traffic conditions
+has been evaluated.
+
+### 34.11. Limitations
+
+- Only four resource upgrade configurations were tested.
+- Eight independent replications were used per configuration.
+- Normality diagnostics have limited power at this sample size.
+- Some secondary pairwise comparisons exhibit evidence
+  of non-normal paired differences.
+- Confidence intervals are pointwise rather than simultaneous.
+- Holm correction is applied separately to each metric family.
+- Configuration B was selected after observing the experiment
+  results rather than through an independent confirmation study.
+- CRN variance reduction is not guaranteed.
+- Variance reduction estimates are based on sample covariance.
+- No observed blocking does not establish zero true
+  blocking probability.
+- The current recommendation applies to the tested
+  baseline traffic conditions.
+
+### 34.12. Reproducibility
+
+Execution command:
+
+    python -m experiments.analyze_upgrades
+
+Output files:
+
+- `results/tables/upgrades_network_ci.csv`
+- `results/tables/upgrades_nodes_ci.csv`
+- `results/tables/upgrade_paired_tests.csv`
+- `results/tables/upgrade_paired_differences.csv`
+- `results/tables/upgrade_performance_summary.csv`

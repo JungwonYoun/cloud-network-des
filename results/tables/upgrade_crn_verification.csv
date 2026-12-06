@@ -1,0 +1,5 @@
+reference,scenario,seed,matched_packets,matched_paths,matched_service_times,max_service_difference_ms,different_latencies,crn_synchronization_passed
+baseline,upgrade_A,2000,29669,29669,145414,7.275957614183426e-12,23739,True
+baseline,upgrade_B,2000,29669,29669,145414,7.275957614183426e-12,23928,True
+baseline,upgrade_C,2000,29669,29669,145414,7.275957614183426e-12,23875,True
+baseline,upgrade_D,2000,29669,29669,145414,7.275957614183426e-12,24314,True
