@@ -1,0 +1,6 @@
+traffic_scenario,best_p99_configuration,best_mean_configuration,baseline_p99_ms,candidate_p99_ms,candidate_p99_reduction_pct,candidate_p99_rank,significant_wins,global_significant_wins,total_comparisons
+low,upgrade_B,upgrade_B,48.50598774503434,37.473606304682264,22.744370238046507,1,3,3,3
+normal,upgrade_B,upgrade_B,2156.91257091602,60.83827710277514,97.17938140269924,1,3,3,3
+moderate_high,upgrade_B,upgrade_A,5460.119927374219,429.85511223813745,92.12736866670151,1,0,0,3
+high,upgrade_B,upgrade_A,9271.691007997406,2149.4799841335257,76.8167426817884,1,0,0,3
+elevated_background,upgrade_B,upgrade_B,2510.983098897736,61.20414197763221,97.5625426549267,1,3,0,3
