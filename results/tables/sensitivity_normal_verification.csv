@@ -1,0 +1,41 @@
+traffic_scenario,scenario,replication,seed,allocation,total_servers,min_rate,peak_rate,warmup_time_ms,observation_time_ms,crn_enabled,scheduled_arrivals,completed_packets,remaining_packets,final_clock_ms,processed_events,packet_conservation_passed,complete_drainage_passed,complete_latency_samples_passed,observation_boundary_passed,corrected_L_passed,corrected_Lq_passed,all_checks_passed,theoretical_mean_arrival_rate
+normal,baseline,1,2000,{},22,0.3,0.9,3000.0,48000.0,True,29669,29669,0,51009.71789946862,175083,True,True,True,True,True,True,True,0.6
+normal,baseline,2,2001,{},22,0.3,0.9,3000.0,48000.0,True,29717,29717,0,51008.001770078714,175371,True,True,True,True,True,True,True,0.6
+normal,baseline,3,2002,{},22,0.3,0.9,3000.0,48000.0,True,29631,29631,0,51021.26443154721,174816,True,True,True,True,True,True,True,0.6
+normal,baseline,4,2003,{},22,0.3,0.9,3000.0,48000.0,True,29607,29607,0,51015.13061419912,174741,True,True,True,True,True,True,True,0.6
+normal,baseline,5,2004,{},22,0.3,0.9,3000.0,48000.0,True,29738,29738,0,51013.27905757227,175432,True,True,True,True,True,True,True,0.6
+normal,baseline,6,2005,{},22,0.3,0.9,3000.0,48000.0,True,29617,29617,0,51015.49927019959,174749,True,True,True,True,True,True,True,0.6
+normal,baseline,7,2006,{},22,0.3,0.9,3000.0,48000.0,True,29700,29700,0,51015.09305400843,175175,True,True,True,True,True,True,True,0.6
+normal,baseline,8,2007,{},22,0.3,0.9,3000.0,48000.0,True,29747,29747,0,51015.362247479294,175468,True,True,True,True,True,True,True,0.6
+normal,upgrade_A,1,2000,"{""1"": 2}",24,0.3,0.9,3000.0,48000.0,True,29669,29669,0,51009.71789946862,175083,True,True,True,True,True,True,True,0.6
+normal,upgrade_A,2,2001,"{""1"": 2}",24,0.3,0.9,3000.0,48000.0,True,29717,29717,0,51008.001770078714,175371,True,True,True,True,True,True,True,0.6
+normal,upgrade_A,3,2002,"{""1"": 2}",24,0.3,0.9,3000.0,48000.0,True,29631,29631,0,51021.26443154721,174816,True,True,True,True,True,True,True,0.6
+normal,upgrade_A,4,2003,"{""1"": 2}",24,0.3,0.9,3000.0,48000.0,True,29607,29607,0,51015.13061419912,174741,True,True,True,True,True,True,True,0.6
+normal,upgrade_A,5,2004,"{""1"": 2}",24,0.3,0.9,3000.0,48000.0,True,29738,29738,0,51013.27905757227,175432,True,True,True,True,True,True,True,0.6
+normal,upgrade_A,6,2005,"{""1"": 2}",24,0.3,0.9,3000.0,48000.0,True,29617,29617,0,51015.49927019959,174749,True,True,True,True,True,True,True,0.6
+normal,upgrade_A,7,2006,"{""1"": 2}",24,0.3,0.9,3000.0,48000.0,True,29700,29700,0,51015.09305400843,175175,True,True,True,True,True,True,True,0.6
+normal,upgrade_A,8,2007,"{""1"": 2}",24,0.3,0.9,3000.0,48000.0,True,29747,29747,0,51015.362247479294,175468,True,True,True,True,True,True,True,0.6
+normal,upgrade_B,1,2000,"{""1"": 1, ""6"": 1}",24,0.3,0.9,3000.0,48000.0,True,29669,29669,0,51009.71789946862,175083,True,True,True,True,True,True,True,0.6
+normal,upgrade_B,2,2001,"{""1"": 1, ""6"": 1}",24,0.3,0.9,3000.0,48000.0,True,29717,29717,0,51008.001770078714,175371,True,True,True,True,True,True,True,0.6
+normal,upgrade_B,3,2002,"{""1"": 1, ""6"": 1}",24,0.3,0.9,3000.0,48000.0,True,29631,29631,0,51021.26443154721,174816,True,True,True,True,True,True,True,0.6
+normal,upgrade_B,4,2003,"{""1"": 1, ""6"": 1}",24,0.3,0.9,3000.0,48000.0,True,29607,29607,0,51015.13061419912,174741,True,True,True,True,True,True,True,0.6
+normal,upgrade_B,5,2004,"{""1"": 1, ""6"": 1}",24,0.3,0.9,3000.0,48000.0,True,29738,29738,0,51013.27905757227,175432,True,True,True,True,True,True,True,0.6
+normal,upgrade_B,6,2005,"{""1"": 1, ""6"": 1}",24,0.3,0.9,3000.0,48000.0,True,29617,29617,0,51015.49927019959,174749,True,True,True,True,True,True,True,0.6
+normal,upgrade_B,7,2006,"{""1"": 1, ""6"": 1}",24,0.3,0.9,3000.0,48000.0,True,29700,29700,0,51015.09305400843,175175,True,True,True,True,True,True,True,0.6
+normal,upgrade_B,8,2007,"{""1"": 1, ""6"": 1}",24,0.3,0.9,3000.0,48000.0,True,29747,29747,0,51015.362247479294,175468,True,True,True,True,True,True,True,0.6
+normal,upgrade_C,1,2000,"{""1"": 1, ""5"": 1}",24,0.3,0.9,3000.0,48000.0,True,29669,29669,0,51009.71789946862,175083,True,True,True,True,True,True,True,0.6
+normal,upgrade_C,2,2001,"{""1"": 1, ""5"": 1}",24,0.3,0.9,3000.0,48000.0,True,29717,29717,0,51008.001770078714,175371,True,True,True,True,True,True,True,0.6
+normal,upgrade_C,3,2002,"{""1"": 1, ""5"": 1}",24,0.3,0.9,3000.0,48000.0,True,29631,29631,0,51021.26443154721,174816,True,True,True,True,True,True,True,0.6
+normal,upgrade_C,4,2003,"{""1"": 1, ""5"": 1}",24,0.3,0.9,3000.0,48000.0,True,29607,29607,0,51015.13061419912,174741,True,True,True,True,True,True,True,0.6
+normal,upgrade_C,5,2004,"{""1"": 1, ""5"": 1}",24,0.3,0.9,3000.0,48000.0,True,29738,29738,0,51013.27905757227,175432,True,True,True,True,True,True,True,0.6
+normal,upgrade_C,6,2005,"{""1"": 1, ""5"": 1}",24,0.3,0.9,3000.0,48000.0,True,29617,29617,0,51015.49927019959,174749,True,True,True,True,True,True,True,0.6
+normal,upgrade_C,7,2006,"{""1"": 1, ""5"": 1}",24,0.3,0.9,3000.0,48000.0,True,29700,29700,0,51015.09305400843,175175,True,True,True,True,True,True,True,0.6
+normal,upgrade_C,8,2007,"{""1"": 1, ""5"": 1}",24,0.3,0.9,3000.0,48000.0,True,29747,29747,0,51015.362247479294,175468,True,True,True,True,True,True,True,0.6
+normal,upgrade_D,1,2000,"{""1"": 1, ""2"": 1}",24,0.3,0.9,3000.0,48000.0,True,29669,29669,0,51009.71789946862,175083,True,True,True,True,True,True,True,0.6
+normal,upgrade_D,2,2001,"{""1"": 1, ""2"": 1}",24,0.3,0.9,3000.0,48000.0,True,29717,29717,0,51008.001770078714,175371,True,True,True,True,True,True,True,0.6
+normal,upgrade_D,3,2002,"{""1"": 1, ""2"": 1}",24,0.3,0.9,3000.0,48000.0,True,29631,29631,0,51021.26443154721,174816,True,True,True,True,True,True,True,0.6
+normal,upgrade_D,4,2003,"{""1"": 1, ""2"": 1}",24,0.3,0.9,3000.0,48000.0,True,29607,29607,0,51015.13061419912,174741,True,True,True,True,True,True,True,0.6
+normal,upgrade_D,5,2004,"{""1"": 1, ""2"": 1}",24,0.3,0.9,3000.0,48000.0,True,29738,29738,0,51013.27905757227,175432,True,True,True,True,True,True,True,0.6
+normal,upgrade_D,6,2005,"{""1"": 1, ""2"": 1}",24,0.3,0.9,3000.0,48000.0,True,29617,29617,0,51015.49927019959,174749,True,True,True,True,True,True,True,0.6
+normal,upgrade_D,7,2006,"{""1"": 1, ""2"": 1}",24,0.3,0.9,3000.0,48000.0,True,29700,29700,0,51015.09305400843,175175,True,True,True,True,True,True,True,0.6
+normal,upgrade_D,8,2007,"{""1"": 1, ""2"": 1}",24,0.3,0.9,3000.0,48000.0,True,29747,29747,0,51015.362247479294,175468,True,True,True,True,True,True,True,0.6

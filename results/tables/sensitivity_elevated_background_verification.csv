@@ -1,0 +1,41 @@
+traffic_scenario,scenario,replication,seed,allocation,total_servers,min_rate,peak_rate,warmup_time_ms,observation_time_ms,crn_enabled,scheduled_arrivals,completed_packets,remaining_packets,final_clock_ms,processed_events,packet_conservation_passed,complete_drainage_passed,complete_latency_samples_passed,observation_boundary_passed,corrected_L_passed,corrected_Lq_passed,all_checks_passed,theoretical_mean_arrival_rate
+elevated_background,baseline,1,2000,{},22,0.45,0.9,5000.0,48000.0,True,34582,34582,0,53026.102106322556,204090,True,True,True,True,True,True,True,0.675
+elevated_background,baseline,2,2001,{},22,0.45,0.9,5000.0,48000.0,True,34640,34640,0,53026.27512425941,204422,True,True,True,True,True,True,True,0.675
+elevated_background,baseline,3,2002,{},22,0.45,0.9,5000.0,48000.0,True,34586,34586,0,53020.76578365677,204062,True,True,True,True,True,True,True,0.675
+elevated_background,baseline,4,2003,{},22,0.45,0.9,5000.0,48000.0,True,34485,34485,0,53029.39786738357,203525,True,True,True,True,True,True,True,0.675
+elevated_background,baseline,5,2004,{},22,0.45,0.9,5000.0,48000.0,True,34726,34726,0,53032.45335828768,204866,True,True,True,True,True,True,True,0.675
+elevated_background,baseline,6,2005,{},22,0.45,0.9,5000.0,48000.0,True,34599,34599,0,53016.65596881882,204141,True,True,True,True,True,True,True,0.675
+elevated_background,baseline,7,2006,{},22,0.45,0.9,5000.0,48000.0,True,34554,34554,0,53020.18761994654,203832,True,True,True,True,True,True,True,0.675
+elevated_background,baseline,8,2007,{},22,0.45,0.9,5000.0,48000.0,True,34649,34649,0,53019.96296368758,204407,True,True,True,True,True,True,True,0.675
+elevated_background,upgrade_A,1,2000,"{""1"": 2}",24,0.45,0.9,5000.0,48000.0,True,34582,34582,0,53026.102106322556,204090,True,True,True,True,True,True,True,0.675
+elevated_background,upgrade_A,2,2001,"{""1"": 2}",24,0.45,0.9,5000.0,48000.0,True,34640,34640,0,53026.27512425941,204422,True,True,True,True,True,True,True,0.675
+elevated_background,upgrade_A,3,2002,"{""1"": 2}",24,0.45,0.9,5000.0,48000.0,True,34586,34586,0,53020.76578365677,204062,True,True,True,True,True,True,True,0.675
+elevated_background,upgrade_A,4,2003,"{""1"": 2}",24,0.45,0.9,5000.0,48000.0,True,34485,34485,0,53030.06848493955,203525,True,True,True,True,True,True,True,0.675
+elevated_background,upgrade_A,5,2004,"{""1"": 2}",24,0.45,0.9,5000.0,48000.0,True,34726,34726,0,53032.45335828768,204866,True,True,True,True,True,True,True,0.675
+elevated_background,upgrade_A,6,2005,"{""1"": 2}",24,0.45,0.9,5000.0,48000.0,True,34599,34599,0,53016.007031495355,204141,True,True,True,True,True,True,True,0.675
+elevated_background,upgrade_A,7,2006,"{""1"": 2}",24,0.45,0.9,5000.0,48000.0,True,34554,34554,0,53020.18761994654,203832,True,True,True,True,True,True,True,0.675
+elevated_background,upgrade_A,8,2007,"{""1"": 2}",24,0.45,0.9,5000.0,48000.0,True,34649,34649,0,53019.96296368758,204407,True,True,True,True,True,True,True,0.675
+elevated_background,upgrade_B,1,2000,"{""1"": 1, ""6"": 1}",24,0.45,0.9,5000.0,48000.0,True,34582,34582,0,53026.102106322556,204090,True,True,True,True,True,True,True,0.675
+elevated_background,upgrade_B,2,2001,"{""1"": 1, ""6"": 1}",24,0.45,0.9,5000.0,48000.0,True,34640,34640,0,53026.27512425941,204422,True,True,True,True,True,True,True,0.675
+elevated_background,upgrade_B,3,2002,"{""1"": 1, ""6"": 1}",24,0.45,0.9,5000.0,48000.0,True,34586,34586,0,53018.400446129366,204062,True,True,True,True,True,True,True,0.675
+elevated_background,upgrade_B,4,2003,"{""1"": 1, ""6"": 1}",24,0.45,0.9,5000.0,48000.0,True,34485,34485,0,53030.06848493955,203525,True,True,True,True,True,True,True,0.675
+elevated_background,upgrade_B,5,2004,"{""1"": 1, ""6"": 1}",24,0.45,0.9,5000.0,48000.0,True,34726,34726,0,53032.45335828768,204866,True,True,True,True,True,True,True,0.675
+elevated_background,upgrade_B,6,2005,"{""1"": 1, ""6"": 1}",24,0.45,0.9,5000.0,48000.0,True,34599,34599,0,53016.46143376897,204141,True,True,True,True,True,True,True,0.675
+elevated_background,upgrade_B,7,2006,"{""1"": 1, ""6"": 1}",24,0.45,0.9,5000.0,48000.0,True,34554,34554,0,53020.18761994654,203832,True,True,True,True,True,True,True,0.675
+elevated_background,upgrade_B,8,2007,"{""1"": 1, ""6"": 1}",24,0.45,0.9,5000.0,48000.0,True,34649,34649,0,53015.973519178195,204407,True,True,True,True,True,True,True,0.675
+elevated_background,upgrade_C,1,2000,"{""1"": 1, ""5"": 1}",24,0.45,0.9,5000.0,48000.0,True,34582,34582,0,53026.102106322556,204090,True,True,True,True,True,True,True,0.675
+elevated_background,upgrade_C,2,2001,"{""1"": 1, ""5"": 1}",24,0.45,0.9,5000.0,48000.0,True,34640,34640,0,53026.27512425941,204422,True,True,True,True,True,True,True,0.675
+elevated_background,upgrade_C,3,2002,"{""1"": 1, ""5"": 1}",24,0.45,0.9,5000.0,48000.0,True,34586,34586,0,53020.76578365677,204062,True,True,True,True,True,True,True,0.675
+elevated_background,upgrade_C,4,2003,"{""1"": 1, ""5"": 1}",24,0.45,0.9,5000.0,48000.0,True,34485,34485,0,53030.06848493955,203525,True,True,True,True,True,True,True,0.675
+elevated_background,upgrade_C,5,2004,"{""1"": 1, ""5"": 1}",24,0.45,0.9,5000.0,48000.0,True,34726,34726,0,53032.45335828768,204866,True,True,True,True,True,True,True,0.675
+elevated_background,upgrade_C,6,2005,"{""1"": 1, ""5"": 1}",24,0.45,0.9,5000.0,48000.0,True,34599,34599,0,53016.46143376897,204141,True,True,True,True,True,True,True,0.675
+elevated_background,upgrade_C,7,2006,"{""1"": 1, ""5"": 1}",24,0.45,0.9,5000.0,48000.0,True,34554,34554,0,53020.18761994654,203832,True,True,True,True,True,True,True,0.675
+elevated_background,upgrade_C,8,2007,"{""1"": 1, ""5"": 1}",24,0.45,0.9,5000.0,48000.0,True,34649,34649,0,53019.96296368758,204407,True,True,True,True,True,True,True,0.675
+elevated_background,upgrade_D,1,2000,"{""1"": 1, ""2"": 1}",24,0.45,0.9,5000.0,48000.0,True,34582,34582,0,53026.102106322556,204090,True,True,True,True,True,True,True,0.675
+elevated_background,upgrade_D,2,2001,"{""1"": 1, ""2"": 1}",24,0.45,0.9,5000.0,48000.0,True,34640,34640,0,53026.27512425941,204422,True,True,True,True,True,True,True,0.675
+elevated_background,upgrade_D,3,2002,"{""1"": 1, ""2"": 1}",24,0.45,0.9,5000.0,48000.0,True,34586,34586,0,53020.76578365677,204062,True,True,True,True,True,True,True,0.675
+elevated_background,upgrade_D,4,2003,"{""1"": 1, ""2"": 1}",24,0.45,0.9,5000.0,48000.0,True,34485,34485,0,53029.50363487311,203525,True,True,True,True,True,True,True,0.675
+elevated_background,upgrade_D,5,2004,"{""1"": 1, ""2"": 1}",24,0.45,0.9,5000.0,48000.0,True,34726,34726,0,53032.45335828768,204866,True,True,True,True,True,True,True,0.675
+elevated_background,upgrade_D,6,2005,"{""1"": 1, ""2"": 1}",24,0.45,0.9,5000.0,48000.0,True,34599,34599,0,53016.2617725549,204141,True,True,True,True,True,True,True,0.675
+elevated_background,upgrade_D,7,2006,"{""1"": 1, ""2"": 1}",24,0.45,0.9,5000.0,48000.0,True,34554,34554,0,53020.18761994654,203832,True,True,True,True,True,True,True,0.675
+elevated_background,upgrade_D,8,2007,"{""1"": 1, ""2"": 1}",24,0.45,0.9,5000.0,48000.0,True,34649,34649,0,53019.96296368758,204407,True,True,True,True,True,True,True,0.675
