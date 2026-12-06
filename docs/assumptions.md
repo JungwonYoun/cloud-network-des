@@ -3543,3 +3543,771 @@ Output files:
 - `results/tables/upgrade_paired_tests.csv`
 - `results/tables/upgrade_paired_differences.csv`
 - `results/tables/upgrade_performance_summary.csv`
+
+## 35. Traffic Sensitivity Analysis and Robustness Evaluation
+
+### 35.1. Objective
+
+The objective of the sensitivity analysis was to evaluate whether
+the recommended resource allocation remained effective under
+different traffic conditions.
+
+Configuration B, which allocates one additional server to Node 1
+and one additional server to Node 6, was evaluated against the
+baseline and three alternative upgrade configurations.
+
+The primary optimization metric was the mean of replication-level
+P99 end-to-end latency. Mean latency, throughput, node utilization,
+queue length, waiting time, and blocking probability were
+considered supplementary performance measures.
+
+
+### 35.2. Experimental Design
+
+Five traffic scenarios were designed to evaluate the sensitivity
+of network performance to changes in traffic intensity and
+background arrival rates.
+
+The squared-sine NHPP arrival function was retained across
+all traffic scenarios:
+
+lambda(t) = lambda_min + (lambda_peak - lambda_min)
+            * sin^2(pi * t / T)
+
+where T = 48,000 ms and t represents elapsed observation time.
+
+The theoretical mean arrival rate over the observation period
+is calculated as:
+
+lambda_mean = (lambda_min + lambda_peak) / 2
+
+The traffic parameters were defined as follows.
+
+| Traffic Scenario | Minimum Rate (packets/ms) | Peak Rate (packets/ms) | Mean Rate (packets/s) | Warm-up (ms) |
+|---|---:|---:|---:|---:|
+| Low | 0.30 | 0.60 | 450 | 3000 |
+| Normal | 0.30 | 0.90 | 600 | 3000 |
+| Moderate-high | 0.30 | 1.05 | 675 | 3000 |
+| High | 0.30 | 1.20 | 750 | 3000 |
+| Elevated background | 0.45 | 0.90 | 675 | 5000 |
+
+The moderate-high and elevated background scenarios have
+the same theoretical mean arrival rate but different
+minimum and peak arrival rates.
+
+This design allows the analysis to examine the effects
+of different traffic profiles rather than average traffic
+intensity alone.
+
+However, these two scenarios also use different warm-up
+conditions, which should be considered when interpreting
+their performance differences.
+
+Each traffic scenario included five resource configurations:
+
+| Configuration | Additional Resources | Total Servers |
+|---|---|---:|
+| Baseline | None | 22 |
+| A | Node 1: +2 | 24 |
+| B | Node 1: +1, Node 6: +1 | 24 |
+| C | Node 1: +1, Node 5: +1 | 24 |
+| D | Node 1: +1, Node 2: +1 | 24 |
+
+Each traffic-configuration combination contained eight
+replications, resulting in 200 simulation records.
+
+The 40 previously completed normal-traffic replications
+were reused, while 160 additional replications were
+conducted for the remaining traffic scenarios.
+
+The experimental settings included:
+
+- Replication seeds: 2000-2007
+- Replications per experimental condition: 8
+- Observation duration: 48,000 ms
+- Warm-up duration: 3,000 or 5,000 ms
+- Common Random Numbers enabled
+- Finite buffer enabled at Node 3
+- Post-observation drainage enabled
+- Confidence level: 95%
+
+Service distributions, routing probabilities, queue
+disciplines, and blocking policies were retained across
+all traffic scenarios.
+
+The same replication seeds were used across configurations
+within each traffic scenario to support paired statistical
+comparisons.
+
+The 200 simulation records should not be interpreted as
+200 independent statistical observations because common
+seeds were shared across configurations and traffic scenarios.
+
+
+### 35.3. Warm-up Validation
+
+The previously selected warm-up duration of 3,000 ms was
+re-evaluated across all five resource configurations and
+two initial traffic rates:
+
+- 300 packets per second
+- 450 packets per second
+
+A total of 200 pilot simulations were conducted, with
+20 replications for each of the ten combinations of
+resource configuration and initial traffic rate.
+
+The pilot simulation settings were:
+
+- Pilot replication seeds: 1000-1019
+- Pilot simulation duration: 20,000 ms
+- Sampling interval: 100 ms
+- Welch smoothing window: 11 observations
+- Reference interval: 10,000-20,000 ms
+
+Welch-smoothed network and node population trajectories
+were examined to assess initialization bias.
+
+The descriptive evaluation criteria were:
+
+- Network population difference: no greater than 2%.
+- Mean node population difference: no greater than 5%.
+- Maximum node population difference: no greater than 10%.
+
+At an initial rate of 300 packets per second, all five
+resource configurations satisfied the evaluation criteria
+for the 3,000 ms warm-up period.
+
+At an initial rate of 450 packets per second,
+Configurations B and D exceeded the maximum node
+population difference threshold during the
+3,000-5,000 ms evaluation interval.
+
+However, all configurations satisfied the evaluation
+criteria during the 5,000-10,000 ms interval.
+
+Consequently, the following warm-up durations were selected:
+
+| Traffic Scenario | Warm-up Duration |
+|---|---:|
+| Low | 3,000 ms |
+| Normal | 3,000 ms |
+| Moderate-high | 3,000 ms |
+| High | 3,000 ms |
+| Elevated background | 5,000 ms |
+
+Within each traffic scenario, the same warm-up duration
+was applied to all resource configurations to maintain
+consistent experimental conditions.
+
+These warm-up durations were selected based on visual
+inspection and descriptive evaluation criteria rather
+than formal statistical proof of optimality.
+
+This validation concerns the initial constant-rate period
+and does not imply that the subsequent nonstationary
+traffic process is in steady state.
+
+The centered Welch smoothing procedure may produce
+nonzero smoothed values at time zero. These values
+reflect the smoothing window and do not indicate a
+nonempty initial network state.
+
+
+### 35.4. Simulation Verification
+
+The sensitivity experiments generated:
+
+| Output Category | Records |
+|---|---:|
+| Network-level performance | 200 |
+| Node-level performance | 1400 |
+| Little's Law verification | 1400 |
+| Simulation verification | 200 |
+| Performance summaries | 25 |
+
+The simulation verification included:
+
+- Replication completeness
+- Seed consistency
+- CRN configuration consistency
+- Resource allocation consistency
+- Observation boundary consistency
+- Packet conservation
+- Complete post-observation drainage
+- Complete latency samples
+- Node occupancy consistency
+- Corrected Little's Law verification
+
+All simulation verification checks passed.
+
+No blocking events were observed at Node 3 across the
+200 simulation records.
+
+However, the absence of observed blocking events does
+not establish that the underlying blocking probability
+is exactly zero.
+
+
+### 35.5. Statistical Methodology
+
+The statistical analysis included:
+
+- Student's t-based 95% confidence intervals
+- Two-sided paired t-tests
+- Within-traffic Holm correction
+- Global Holm correction across traffic scenarios
+- Shapiro-Wilk normality diagnostics
+- CRN variance reduction diagnostics
+- Supplementary exact paired sign tests
+
+The replication was treated as the statistical unit
+rather than the individual packet.
+
+Each paired comparison used eight replication-level
+differences with seven degrees of freedom.
+
+Six pairwise upgrade comparisons were performed for
+each traffic scenario and performance metric.
+
+The two performance metrics used for hypothesis
+testing were:
+
+- Mean end-to-end latency
+- P99 end-to-end latency
+
+Within-traffic Holm correction controlled multiplicity
+across six comparisons for each metric.
+
+Global Holm correction controlled multiplicity across
+30 comparisons separately for each performance metric.
+
+The paired confidence intervals were individual 95%
+intervals rather than simultaneous multiplicity-adjusted
+confidence intervals.
+
+The statistical analysis generated:
+
+| Statistical Output | Records |
+|---|---:|
+| Network confidence intervals | 100 |
+| Node confidence intervals | 1575 |
+| Paired t-tests | 60 |
+| Paired differences | 480 |
+| Robustness summaries | 5 |
+
+All statistical verification checks passed.
+
+
+### 35.6. P99 Latency Results
+
+Configuration B achieved the lowest observed mean
+replication-level P99 latency under all five traffic
+conditions.
+
+| Traffic | Baseline (ms) | B (ms) | Reduction |
+|---|---:|---:|---:|
+| Low | 48.5060 | 37.4736 | 22.74% |
+| Normal | 2156.9126 | 60.8383 | 97.18% |
+| Moderate-high | 5460.1199 | 429.8551 | 92.13% |
+| High | 9271.6910 | 2149.4800 | 76.82% |
+| Elevated background | 2510.9831 | 61.2041 | 97.56% |
+
+Configuration B also exhibited the lowest observed
+standard deviation of replication-level P99 latency
+among the four upgrade configurations in every
+traffic scenario.
+
+#### Configuration B Confidence Intervals
+
+| Traffic | Mean P99 (ms) | Lower 95% CI | Upper 95% CI |
+|---|---:|---:|---:|
+| Low | 37.473606 | 37.117459 | 37.829753 |
+| Normal | 60.838277 | 54.532461 | 67.144093 |
+| Moderate-high | 429.855112 | 397.374537 | 462.335688 |
+| High | 2149.479984 | 2079.665194 | 2219.294774 |
+| Elevated background | 61.204142 | 56.046428 | 66.361856 |
+
+These reductions relative to the baseline are descriptive
+performance estimates rather than results of formal
+baseline-versus-upgrade hypothesis tests.
+
+Although Configuration B substantially reduced P99
+latency relative to the baseline, its absolute latency
+increased considerably under moderate-high and high
+traffic.
+
+Therefore, relative improvement should not be interpreted
+as evidence that the upgraded network eliminates
+congestion under every traffic condition.
+
+
+### 35.7. Paired Statistical Comparisons
+
+Configuration B achieved the following P99 comparison
+results against Configurations A, C, and D:
+
+| Traffic | Within-Traffic Significant Wins | Global Significant Wins |
+|---|---:|---:|
+| Low | 3/3 | 3/3 |
+| Normal | 3/3 | 3/3 |
+| Moderate-high | 0/3 | 0/3 |
+| High | 0/3 | 0/3 |
+| Elevated background | 3/3 | 0/3 |
+| Total | 9/15 | 6/15 |
+
+Configuration B demonstrated statistically significant
+P99 improvements against all three alternatives under
+low and normal traffic, even after global Holm correction.
+
+Under elevated background traffic, all three comparisons
+were significant after within-traffic correction but not
+after global correction.
+
+Under moderate-high traffic, the three unadjusted
+comparisons involving Configuration B were significant,
+but none remained significant after Holm correction.
+
+Under high traffic, Configuration B achieved the lowest
+observed P99 latency, although statistical superiority
+was not established.
+
+Therefore, the results support Configuration B as the
+best observed configuration across the tested traffic
+conditions, but do not establish statistically significant
+superiority under every condition.
+
+A nonsignificant comparison should not be interpreted
+as proof that two configurations have equivalent
+performance.
+
+
+### 35.8. Bottleneck Migration
+
+Bottleneck migration was evaluated using mean waiting
+time, average queue length, and server utilization.
+
+The following table identifies the node with the largest
+mean waiting time in each experimental condition.
+
+| Traffic | Baseline | A | B | C | D |
+|---|---|---|---|---|---|
+| Low | Node 6 | Node 6 | Node 5 | Node 6 | Node 6 |
+| Normal | Node 1 | Node 6 | Node 5 | Node 6 | Node 6 |
+| Moderate-high | Node 1 | Node 6 | Node 1 | Node 6 | Node 6 |
+| High | Node 1 | Node 2 | Node 1 | Node 1 | Node 1 |
+| Elevated background | Node 1 | Node 6 | Node 5 | Node 6 | Node 6 |
+
+Node 1 was the dominant waiting-time bottleneck in
+the baseline configuration except under low traffic.
+
+Increasing Node 1 capacity alone frequently shifted
+the largest waiting time to Node 6.
+
+Configuration B substantially reduced waiting at Node 6.
+However, Node 1 became the dominant waiting-time
+bottleneck again under moderate-high and high traffic.
+
+The nominal processing capacity of Node 1 was:
+
+| Configuration | Node 1 Servers | Nominal Capacity (packets/s) |
+|---|---:|---:|
+| Baseline | 3 | 750 |
+| A | 5 | 1250 |
+| B | 4 | 1000 |
+| C | 4 | 1000 |
+| D | 4 | 1000 |
+
+Under moderate-high and high traffic, the peak arrival
+rate exceeded the nominal Node 1 capacity of
+Configurations B, C, and D.
+
+This provides a capacity-based explanation for the
+reappearance of Node 1 congestion.
+
+Configuration A provided sufficient nominal Node 1
+capacity to exceed the tested peak external arrival
+rates. Nevertheless, congestion remained at downstream
+processing nodes.
+
+The bottleneck classifications are based on
+observation-period averages and do not necessarily
+identify instantaneous congestion or the dominant
+constraint on network throughput.
+
+
+### 35.9. Security Quarantine Performance
+
+Configuration B consistently reduced the mean waiting
+time at Node 6 relative to Configuration A.
+
+| Traffic | A Waiting Time (ms) | B Waiting Time (ms) |
+|---|---:|---:|
+| Low | 7.2475 | 0.4798 |
+| Normal | 26.4289 | 1.1093 |
+| Moderate-high | 139.7051 | 1.6297 |
+| High | 224.7033 | 2.0043 |
+| Elevated background | 31.4185 | 1.2132 |
+
+The additional server at Node 6 reduced its observed
+mean waiting time by more than 93% in every tested
+traffic scenario relative to Configuration A.
+
+The nominal processing capacity of Node 6 increased
+from 100 to 200 packets per second.
+
+Although only approximately 10% of packets are routed
+through Node 6, excessive waiting at this node may
+contribute disproportionately to end-to-end tail latency.
+
+The observed node-level results provide a plausible
+explanation for the P99 improvement of Configuration B.
+
+However, route-specific tail latency was not directly
+measured, so this explanation should not be interpreted
+as a definitive causal decomposition.
+
+
+### 35.10. Mean-Tail Latency Trade-off
+
+Configuration B achieved the lowest observed mean
+latency under low, normal, and elevated background
+traffic.
+
+Configuration A achieved the lowest observed mean
+latency under moderate-high and high traffic.
+
+| Traffic | A Mean (ms) | B Mean (ms) | A P99 (ms) | B P99 (ms) |
+|---|---:|---:|---:|---:|
+| Low | 20.1714 | 19.5949 | 47.2298 | 37.4736 |
+| Normal | 25.9941 | 24.1482 | 106.4209 | 60.8383 |
+| Moderate-high | 99.1564 | 114.9598 | 644.8667 | 429.8551 |
+| High | 758.0249 | 805.8743 | 2303.0059 | 2149.4800 |
+| Elevated background | 26.8440 | 24.5682 | 117.9281 | 61.2041 |
+
+Under high traffic, Configuration A provided lower
+mean latency, while Configuration B provided lower
+P99 latency.
+
+The mean latency advantage of Configuration A over
+Configuration B under high traffic was significant
+after within-traffic Holm correction but not after
+global Holm correction.
+
+#### High-Traffic Node-Level Comparison
+
+| Node | A Waiting Time (ms) | B Waiting Time (ms) |
+|---|---:|---:|
+| Node 1 | 2.7772 | 745.4178 |
+| Node 2 | 702.1771 | 31.5137 |
+| Node 6 | 224.7033 | 2.0043 |
+
+Configuration A substantially reduced waiting at Node 1
+but exhibited considerable waiting at Nodes 2 and 6.
+
+Configuration B substantially reduced waiting at
+Nodes 2 and 6 relative to Configuration A but
+experienced considerable waiting at Node 1.
+
+These observations illustrate the trade-off between
+concentrating additional resources at the ingress
+router and distributing resources across multiple
+congestion points.
+
+Since P99 latency was the primary optimization metric,
+Configuration B remained the preferred candidate.
+
+
+### 35.11. Supplementary Paired Sign Tests
+
+Exact paired sign tests were performed as a supplementary
+nonparametric analysis of replication-level P99 differences.
+
+The sign test evaluates whether positive and negative
+paired differences are equally likely, excluding ties.
+
+| Traffic | B Wins vs A | B Wins vs C | B Wins vs D |
+|---|---:|---:|---:|
+| Low | 8/8 | 8/8 | 8/8 |
+| Normal | 8/8 | 8/8 | 8/8 |
+| Moderate-high | 6/8 | 8/8 | 8/8 |
+| High | 4/8 | 6/8 | 5/8 |
+| Elevated background | 8/8 | 8/8 | 8/8 |
+
+Configuration B achieved lower P99 latency in 109
+of 120 paired comparisons, corresponding to a
+descriptive win rate of 90.83%.
+
+These comparisons are not mutually independent because
+replication seeds and configurations are shared.
+
+| Traffic | Significant Paired t-tests | Significant Sign Tests |
+|---|---:|---:|
+| Low | 3/3 | 3/3 |
+| Normal | 3/3 | 3/3 |
+| Moderate-high | 0/3 | 2/3 |
+| High | 0/3 | 0/3 |
+| Elevated background | 3/3 | 3/3 |
+| Total | 9/15 | 11/15 |
+
+The significance results in this table are based on
+within-traffic Holm correction.
+
+Under moderate-high traffic, Configuration B achieved
+lower P99 latency than Configurations C and D in all
+eight replications.
+
+These two comparisons remained significant after
+within-traffic Holm correction in the sign tests.
+
+No supplementary sign test remained significant
+after global Holm correction.
+
+With eight nonzero paired differences, the smallest
+possible two-sided exact sign test p-value is 0.0078125.
+
+Consequently, the statistical power of the sign test
+is limited when correcting for a large number of
+comparisons.
+
+The sign test evaluates the direction of paired
+differences rather than their mean magnitude.
+
+It supplements, rather than replaces, the paired t-test.
+
+
+### 35.12. Normality Diagnostics
+
+Shapiro-Wilk diagnostics identified seven comparisons
+with p-values below 0.05 among the 60 paired t-tests.
+
+| Metric | Comparisons | Normality Rejections |
+|---|---:|---:|
+| Mean latency | 30 | 1 |
+| P99 latency | 30 | 6 |
+| Total | 60 | 7 |
+
+In particular, the P99 comparisons involving
+Configuration B under elevated background traffic
+raised concerns about the normality assumption.
+
+The supplementary sign tests provided additional
+directional evidence for these comparisons.
+
+Given the small sample size of eight replications,
+normality diagnostics should be interpreted cautiously.
+
+Failure to reject the normality hypothesis does not
+establish that the paired differences are normally
+distributed.
+
+The paired t-test results were retained as the primary
+statistical analysis, while the supplementary sign
+tests were used to assess directional robustness.
+
+
+### 35.13. CRN Variance Reduction
+
+CRN effectiveness was evaluated by comparing the
+estimated variance of paired differences with the
+variance expected from an uncorrelated comparison.
+
+The estimated variance reduction percentage was
+calculated as:
+
+Variance reduction (%) =
+    100 * [1 - Var(X - Y) / (Var(X) + Var(Y))]
+
+where X and Y represent replication-level performance
+measurements from two configurations.
+
+| Metric | Positive Reduction | Negative Reduction | Mean Reduction |
+|---|---:|---:|---:|
+| Mean latency | 27/30 | 3/30 | 63.0852% |
+| P99 latency | 21/30 | 9/30 | 45.6499% |
+
+Overall, positive estimated variance reduction was
+observed in 48 of 60 comparisons.
+
+Negative variance reduction occurred in comparisons
+where the observed performance correlation was negative.
+
+These results demonstrate that successful CRN
+synchronization does not guarantee variance reduction
+for every performance metric and configuration pair.
+
+The reported variance reductions are sample-based
+estimates rather than direct measurements from
+separate independent-random-number experiments.
+
+
+### 35.14. Robustness Assessment
+
+Configuration B demonstrated the following properties:
+
+- Lowest observed P99 latency in all five traffic scenarios.
+- Lowest observed mean latency in three traffic scenarios.
+- Lowest observed P99 standard deviation among upgrades
+  in all five traffic scenarios.
+- Significant P99 improvements in 9 of 15 comparisons
+  after within-traffic Holm correction.
+- Significant P99 improvements in 6 of 15 comparisons
+  after global Holm correction.
+- Significant directional improvements in 11 of 15
+  supplementary sign tests after within-traffic correction.
+- Lower P99 latency in 109 of 120 paired comparisons.
+- Substantial reductions in Node 6 waiting time.
+
+The strength of the statistical evidence varied across
+traffic conditions.
+
+| Traffic | Robustness Assessment |
+|---|---|
+| Low | Strong statistical evidence supporting B |
+| Normal | Strong statistical evidence supporting B |
+| Moderate-high | Descriptive and supplementary directional evidence |
+| High | Descriptive advantage with substantial statistical uncertainty |
+| Elevated background | Within-traffic statistical evidence with normality concerns |
+
+The results support Configuration B as a robust
+resource allocation candidate when tail latency is
+the primary optimization objective.
+
+Nevertheless, its statistical superiority was not
+established under every traffic condition.
+
+Under moderate-high and high traffic, Configuration A
+may be preferable when mean latency is prioritized.
+
+Configuration B is therefore recommended as the best
+observed allocation for the primary P99 optimization
+objective among the evaluated alternatives.
+
+
+### 35.15. Limitations
+
+The following limitations should be considered:
+
+1. Each experimental condition contains only eight
+   independent replication seeds.
+
+2. Statistical power is limited, particularly after
+   multiple-comparison correction.
+
+3. Some paired differences exhibit departures from
+   normality.
+
+4. CRN does not guarantee variance reduction.
+
+5. Bottleneck identification is based on average
+   node-level performance rather than instantaneous
+   congestion or route-specific tail latency.
+
+6. Only four upgrade configurations and five traffic
+   scenarios were evaluated. The resource allocation
+   search was not exhaustive.
+
+7. Configuration B was selected using the normal-traffic
+   experiments. The sensitivity analysis reuses the same
+   seed set and includes the original normal-traffic
+   condition. It is not an independent confirmation
+   experiment.
+
+8. The traffic arrival functions are modeling assumptions
+   rather than parameters calibrated from real network
+   traffic observations.
+
+9. The moderate-high and elevated background scenarios
+   share the same theoretical mean arrival rate but
+   differ in peak rate, background rate, and warm-up
+   conditions.
+
+10. The supplementary sign tests evaluate directional
+    differences rather than mean performance differences
+    and therefore do not test exactly the same hypothesis
+    as the paired t-tests.
+
+11. The observed absence of blocking events does not
+    establish that blocking is impossible under other
+    traffic conditions.
+
+Consequently, Configuration B should be described as
+the best observed configuration among the evaluated
+alternatives rather than a proven global optimum.
+
+
+### 35.16. Reproducibility and Generated Files
+
+#### Warm-up Validation
+
+Execution command:
+
+    python -m experiments.validate_sensitivity_warmup
+
+Output tables:
+
+- `results/tables/sensitivity_warmup_samples.csv`
+- `results/tables/sensitivity_warmup_means.csv`
+- `results/tables/sensitivity_warmup_smoothed.csv`
+- `results/tables/sensitivity_warmup_evaluation.csv`
+- `results/tables/sensitivity_warmup_summary.csv`
+
+Output figures (PNG and PDF):
+
+- `results/figures/sensitivity_warmup_network_population`
+- `results/figures/sensitivity_warmup_nodes_300`
+- `results/figures/sensitivity_warmup_nodes_450`
+
+#### Sensitivity Simulation
+
+Execution command:
+
+    python -m experiments.run_sensitivity
+
+Combined output tables:
+
+- `results/tables/sensitivity_network.csv`
+- `results/tables/sensitivity_nodes.csv`
+- `results/tables/sensitivity_littles_law.csv`
+- `results/tables/sensitivity_verification.csv`
+- `results/tables/sensitivity_performance_summary.csv`
+
+Individual traffic scenario outputs were also saved
+for low, normal, moderate-high, high, and elevated
+background traffic.
+
+Each traffic scenario generated four output tables
+containing network performance, node performance,
+Little's Law verification, and simulation verification.
+
+#### Statistical Analysis
+
+Execution command:
+
+    python -m experiments.analyze_sensitivity
+
+Output tables:
+
+- `results/tables/sensitivity_network_ci.csv`
+- `results/tables/sensitivity_nodes_ci.csv`
+- `results/tables/sensitivity_paired_tests.csv`
+- `results/tables/sensitivity_paired_differences.csv`
+- `results/tables/sensitivity_robustness_summary.csv`
+
+#### Robustness Evaluation
+
+Execution command:
+
+    python -m experiments.evaluate_robustness
+
+Output tables:
+
+- `results/tables/sensitivity_node_summary.csv`
+- `results/tables/sensitivity_bottleneck_summary.csv`
+- `results/tables/sensitivity_ab_comparison.csv`
+- `results/tables/sensitivity_latency_tradeoff.csv`
+- `results/tables/sensitivity_sign_tests.csv`
+- `results/tables/sensitivity_diagnostic_summary.csv`
+
+All simulation, statistical analysis, and robustness
+evaluation verification checks passed.
