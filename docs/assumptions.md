@@ -4311,3 +4311,511 @@ Output tables:
 
 All simulation, statistical analysis, and robustness
 evaluation verification checks passed.
+
+## 36. Optimization Results Visualization
+
+### 36.1. Objective
+
+The objective of the optimization visualization was to
+communicate the experimental findings, statistical evidence,
+bottleneck migration, and performance trade-offs associated
+with the evaluated resource allocation configurations.
+
+The visualization framework was designed to support the
+interpretation of simulation results and the final resource
+allocation recommendation.
+
+
+### 36.2. Visualization Methodology
+
+All figures were generated using previously collected
+simulation results and statistical analysis outputs.
+
+No additional simulation experiments were required.
+
+The visualization framework was implemented using:
+
+- Python
+- NumPy
+- Pandas
+- Matplotlib
+
+The implementation was consolidated into a single
+reproducible Python module:
+
+`experiments/plot_optimization.py`
+
+All figures were exported in two formats:
+
+- PNG at 300 DPI for general presentation.
+- PDF for high-quality technical report integration.
+
+
+### 36.3. Input Data Verification
+
+Before generating the figures, the visualization module
+validated the required input datasets.
+
+| Dataset | Expected Records | Verification |
+|---|---:|---|
+| Network performance | 200 | PASS |
+| Network confidence intervals | 100 | PASS |
+| Node confidence intervals | 1575 | PASS |
+| Paired t-tests | 60 | PASS |
+| Paired differences | 480 | PASS |
+| Bottleneck summaries | 25 | PASS |
+| Node summaries | 175 | PASS |
+| Latency trade-off summaries | 5 | PASS |
+| Robustness summaries | 5 | PASS |
+
+The verification included:
+
+- Input file availability.
+- Expected record counts.
+- Traffic scenario completeness.
+- Duplicate record detection for selected datasets.
+- Finite confidence interval values.
+- Confidence interval boundary consistency.
+- Replication count consistency.
+
+All input data verification checks passed.
+
+
+### 36.4. Visualization Design Principles
+
+A consistent visualization style was maintained across
+the optimization figures.
+
+The configuration colors were defined as follows:
+
+| Configuration | Color | Hex Code |
+|---|---|---|
+| Baseline | Red | #C44E52 |
+| A | Blue | #4C72B0 |
+| B | Green | #16856B |
+| C | Orange | #DD8452 |
+| D | Purple | #8172B3 |
+
+Configuration B was highlighted consistently to facilitate
+interpretation of the recommended resource allocation.
+
+Distinct marker shapes were also used to improve
+configuration identification.
+
+Additional visualization principles included:
+
+- Explicit measurement units.
+- Replication-level uncertainty representation.
+- Consistent configuration ordering.
+- Consistent traffic scenario ordering.
+- Logarithmic scaling for large latency differences.
+- Symmetric logarithmic scaling for node waiting times.
+- Clear distinction between descriptive and inferential
+  statistical results.
+
+Traffic scenarios were treated as categorical conditions
+rather than a continuous ordered traffic variable.
+
+In particular, elevated background traffic was not
+interpreted as a higher traffic intensity than the
+high-traffic scenario.
+
+
+### 36.5. Generated Figures
+
+Ten optimization figures were generated.
+
+| Figure | Description |
+|---|---|
+| 1 | Normal-traffic upgrade performance |
+| 2 | Paired P99 latency differences |
+| 3 | P99 latency sensitivity |
+| 4 | Mean latency sensitivity |
+| 5 | Statistical significance heatmap |
+| 6 | Bottleneck migration heatmap |
+| 7 | Node-level waiting time |
+| 8 | Mean-tail latency trade-off |
+| 9 | Throughput sensitivity |
+| 10 | CRN variance reduction |
+
+Each figure was generated in PNG and PDF formats,
+resulting in 20 output files.
+
+
+### 36.6. Normal-Traffic Upgrade Performance
+
+The upgrade performance figure compares the baseline
+and four resource allocation configurations under
+normal traffic.
+
+The displayed performance metrics include:
+
+- Network throughput.
+- Mean end-to-end latency.
+- P99 end-to-end latency.
+
+Individual replication observations are represented
+using smaller markers.
+
+Larger markers represent replication-level means
+with Student's t-based 95% confidence intervals.
+
+Logarithmic scales were used for latency metrics
+because of the substantial differences between the
+baseline and upgraded configurations.
+
+The figure demonstrates that the upgrades substantially
+reduced latency while maintaining similar throughput
+under normal traffic.
+
+Configuration B achieved the lowest observed mean
+and P99 latency.
+
+
+### 36.7. Paired Statistical Comparison
+
+The paired difference figure compares Configuration B
+against Configurations A, C, and D under normal traffic.
+
+All paired differences were oriented as:
+
+Difference = Alternative P99 - Configuration B P99
+
+Positive differences therefore favor Configuration B.
+
+| Comparison | Mean Difference (ms) | Holm-adjusted p-value |
+|---|---:|---:|
+| A minus B | 45.5826 | 0.0021 |
+| C minus B | 44.5229 | 0.0039 |
+| D minus B | 41.7704 | 0.0022 |
+
+The figure includes individual 95% paired confidence
+intervals and a reference line at zero.
+
+All three comparisons demonstrated statistically
+significant P99 improvements for Configuration B
+after within-traffic Holm correction.
+
+The displayed confidence intervals are individual
+intervals rather than simultaneous multiplicity-adjusted
+confidence intervals.
+
+
+### 36.8. Traffic Sensitivity Visualization
+
+Separate sensitivity figures were generated for mean
+latency and P99 latency.
+
+Each figure contains two panels:
+
+1. Baseline and all upgrade configurations.
+2. Upgrade configurations only.
+
+The first panel demonstrates the overall performance
+improvement relative to the baseline.
+
+The second panel facilitates more detailed comparisons
+among the four upgrade configurations.
+
+The figures display replication-level means and
+95% confidence intervals.
+
+Configuration B achieved the lowest observed P99
+latency across all five traffic scenarios.
+
+However, Configuration A achieved lower observed mean
+latency under moderate-high and high traffic.
+
+These results illustrate the importance of selecting
+a resource allocation according to the primary
+optimization objective.
+
+The two panels use independently determined vertical
+axis limits. Their numerical scales should therefore
+be considered when comparing visual distances.
+
+
+### 36.9. Statistical Significance Heatmap
+
+The statistical significance heatmap summarizes the
+paired P99 comparisons between Configuration B and
+the three alternative upgrade configurations.
+
+Three significance categories were defined:
+
+| Category | Interpretation |
+|---|---|
+| Green | Significant improvement after global Holm correction |
+| Yellow | Significant improvement after within-traffic Holm correction only |
+| Gray | Statistical superiority of B not established |
+
+The displayed cell values represent within-traffic
+Holm-adjusted p-values.
+
+Very small p-values are displayed as:
+
+p < 0.0001
+
+This notation avoids incorrectly suggesting that
+a small rounded p-value is exactly zero.
+
+The heatmap distinguishes statistically supported
+improvements from descriptive performance advantages.
+
+Configuration B demonstrated the strongest statistical
+evidence under low and normal traffic.
+
+Under moderate-high and high traffic, statistical
+superiority was not established after Holm correction.
+
+A nonsignificant comparison does not establish
+performance equivalence.
+
+
+### 36.10. Bottleneck Migration Visualization
+
+The bottleneck migration heatmap identifies the node
+with the largest mean waiting time for each traffic
+and resource configuration combination.
+
+Each cell displays:
+
+- The identified bottleneck node.
+- Its mean waiting time in milliseconds.
+
+Colors represent node identity rather than congestion
+severity.
+
+The visualization demonstrates that increasing ingress
+capacity alone frequently shifts the waiting-time
+bottleneck to the security quarantine node.
+
+Configuration B reduces this downstream congestion
+by distributing additional resources between
+Nodes 1 and 6.
+
+Under moderate-high and high traffic, Node 1 becomes
+the dominant waiting-time bottleneck again in
+Configuration B.
+
+The identified bottlenecks are based on average
+waiting times rather than instantaneous congestion
+or formal throughput constraints.
+
+
+### 36.11. Node-Level Waiting Time
+
+Node-level waiting times were compared under normal
+and high traffic for:
+
+- Baseline.
+- Configuration A.
+- Configuration B.
+
+A symmetric logarithmic scale was used to represent
+both small and large waiting times while retaining
+zero values.
+
+The figure displays mean waiting times and individual
+95% confidence intervals.
+
+Under normal traffic, Configuration B substantially
+reduces waiting at both the ingress router and the
+security quarantine node relative to the baseline.
+
+Under high traffic, Configuration A reduces waiting
+at Node 1 more effectively but experiences substantial
+waiting at Nodes 2 and 6.
+
+Configuration B reduces downstream waiting relative
+to Configuration A but experiences substantial
+congestion at Node 1.
+
+These results provide a plausible explanation for
+the observed performance trade-offs.
+
+However, the node-level results do not establish
+a definitive causal decomposition of end-to-end
+P99 latency.
+
+
+### 36.12. Mean-Tail Latency Trade-off
+
+The mean-tail latency trade-off figure compares
+Configurations A, B, C, and D under moderate-high
+and high traffic.
+
+Mean latency is represented on the horizontal axis,
+while P99 latency is represented on the vertical axis.
+
+Lower values are preferable on both axes.
+
+Configuration A achieves the lowest observed mean
+latency under these two traffic conditions.
+
+Configuration B achieves the lowest observed P99
+latency.
+
+The horizontal and vertical error bars represent
+marginal 95% confidence intervals.
+
+They should not be interpreted as joint confidence
+regions.
+
+The figure illustrates that minimizing average
+latency and minimizing tail latency may require
+different resource allocation decisions.
+
+Configuration B remains the preferred candidate
+because P99 latency is the primary optimization
+metric.
+
+
+### 36.13. Throughput Sensitivity
+
+The throughput sensitivity figure compares observed
+network throughput against the theoretical mean
+external arrival rate.
+
+The figure also presents the observation-window
+departure-to-arrival count ratio.
+
+The ratio was calculated as:
+
+Count ratio (%) =
+    100 * Observation departures / Observation arrivals
+
+The ratio was calculated separately for each
+replication and then averaged across replications.
+
+Under high traffic, the baseline configuration
+exhibited a substantial throughput shortfall
+relative to the expected arrival rate.
+
+The upgraded configurations processed traffic at
+rates much closer to the expected arrival rate.
+
+The observation-window count ratio is not a packet
+delivery rate or packet loss metric.
+
+The ratio can exceed 100% because packets present
+at the beginning of the observation period may
+depart during that period.
+
+Similarly, a ratio below 100% may reflect packets
+remaining in the network at the observation boundary
+rather than packet loss.
+
+
+### 36.14. CRN Variance Reduction Visualization
+
+The CRN variance reduction figure displays the
+estimated variance reduction for each upgrade pair
+under all five traffic scenarios.
+
+Separate panels were generated for:
+
+- Mean latency.
+- P99 latency.
+
+Positive values indicate estimated variance reduction
+relative to an uncorrelated comparison.
+
+Negative values indicate estimated variance increases.
+
+| Metric | Positive Reduction | Negative Reduction |
+|---|---:|---:|
+| Mean latency | 27 | 3 |
+| P99 latency | 21 | 9 |
+| Total | 48 | 12 |
+
+The figure demonstrates that CRN was beneficial in
+most evaluated comparisons but did not guarantee
+variance reduction in every case.
+
+The reported values are sample-based estimates
+rather than direct comparisons against separately
+executed independent-random-number experiments.
+
+
+### 36.15. Figure Verification
+
+The visualization module verified all generated
+output files.
+
+The automated verification included:
+
+- File existence.
+- Nonempty file contents.
+- PNG file signatures.
+- PDF file signatures.
+- Expected output file count.
+
+| Output Format | Expected | Verified |
+|---|---:|---:|
+| PNG | 10 | 10 |
+| PDF | 10 | 10 |
+| Total | 20 | 20 |
+
+All automated figure output checks passed during
+the initial visualization execution.
+
+The ten initial figures were also visually reviewed
+for:
+
+- Consistency with previously reported results.
+- Axis labels and measurement units.
+- Confidence interval representation.
+- Statistical comparison direction.
+- Legend placement.
+- Color consistency.
+- Overall readability.
+
+Two presentation improvements were identified:
+
+1. Replace rounded zero p-values with threshold notation.
+2. Move the throughput count-ratio legend outside
+   the plotting area.
+
+These presentation changes do not alter the
+underlying simulation or statistical results.
+
+The automated checks verify file availability and
+basic format consistency but do not independently
+establish statistical correctness.
+
+The visual review was based on previously reported
+analysis results rather than an independent
+recalculation of all source datasets.
+
+
+### 36.16. Reproducibility and Generated Files
+
+Execution command:
+
+    python -m experiments.plot_optimization
+
+All figures are stored in:
+
+`results/figures/`
+
+Generated figure filenames:
+
+- `optimization_upgrade_performance`
+- `optimization_paired_differences`
+- `optimization_sensitivity_p99`
+- `optimization_sensitivity_mean`
+- `optimization_significance_heatmap`
+- `optimization_bottleneck_migration`
+- `optimization_node_waiting_time`
+- `optimization_latency_tradeoff`
+- `optimization_sensitivity_throughput`
+- `optimization_crn_variance_reduction`
+
+Each filename is available with both `.png` and
+`.pdf` extensions.
+
+The visualization module can regenerate the figures
+using the existing simulation and statistical
+analysis output tables without rerunning the
+simulation experiments.
