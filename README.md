@@ -174,13 +174,13 @@ their eventual completion during the drain period.
 
 ### 4.2. Traffic Scenarios
 
-| Traffic Scenario | Minimum Rate (packets/ms) | Peak Rate (packets/ms) | Mean Rate (packets/s) | Warm-up (ms) |
+| Traffic Scenario | Minimum Rate (packets/ms) | Peak Rate (packets/ms) | Mean Rate (packets/ms) | Warm-up (ms) |
 |---|---:|---:|---:|---:|
-| Low | 0.30 | 0.60 | 450 | 3,000 |
-| Normal | 0.30 | 0.90 | 600 | 3,000 |
-| Moderate-high | 0.30 | 1.05 | 675 | 3,000 |
-| High | 0.30 | 1.20 | 750 | 3,000 |
-| Elevated background | 0.45 | 0.90 | 675 | 5,000 |
+| Low | 0.30 | 0.60 | 0.450 | 3,000 |
+| Normal | 0.30 | 0.90 | 0.600 | 3,000 |
+| Moderate-high | 0.30 | 1.05 | 0.675 | 3,000 |
+| High | 0.30 | 1.20 | 0.750 | 3,000 |
+| Elevated background | 0.45 | 0.90 | 0.675 | 5,000 |
 
 The traffic scenarios were designed to evaluate the
 robustness of resource allocation recommendations under
@@ -396,30 +396,45 @@ all possible resource allocation combinations.
 
 The simulation implementation was verified using
 analytical comparisons, deterministic test cases,
-statistical diagnostics, and automated unit tests.
+statistical diagnostics, and automated tests.
 
 | Verification Component | Result |
 |---|---|
-| Automated unit tests | 257 tests passed |
+| Automated tests | 257 tests passed |
+| Service-time distribution verification | Passed |
 | M/M/1 analytical verification | Passed |
 | Routing probability verification | Passed |
-| NHPP arrival verification | Performed |
+| NHPP arrival count verification | Passed |
+| NHPP interval independence diagnostics | Inconclusive |
 | Finite buffer verification | Passed |
 | Manufacturing blocking verification | Passed |
 | Packet conservation | Passed |
-| CRN synchronization | Passed |
+| Packet-level CRN synchronization | Passed for seed 2000 |
 | Resource allocation constraints | Passed |
 | Corrected Little's Law: baseline | 56/56 node-run checks passed for each of L and Lq |
+| Corrected Little's Law: upgrades | 224/224 node-run checks passed for each of L and Lq |
 | Corrected Little's Law: sensitivity | 1,400/1,400 node-run checks passed for each of L and Lq |
-| Optimization figure generation | 20/20 files verified |
+| Optimization figure files | 20/20 files verified |
 
 NHPP verification included arrival count, interval
 distribution, and interval correlation diagnostics.
-An isolated statistically significant interval
-correlation was observed and documented.
 
-No manufacturing blocking was observed in the main
-experimental conditions. Blocking functionality was
+An additional statistical audit identified three
+nominally significant correlations among 28 interval
+pairs. One remained significant after Holm correction.
+The interval independence diagnostics are therefore
+inconclusive.
+
+Packet-level CRN synchronization was verified for
+seed 2000. Observation arrival counts also matched
+across configurations within each scenario and seed.
+
+The sensitivity dataset includes the baseline and
+normal-traffic upgrade runs. Their Little's Law
+verification counts are therefore not additive.
+
+No manufacturing blocking was observed in the 200
+main experimental runs. Blocking functionality was
 verified separately using controlled test scenarios.
 
 These verification procedures support implementation
@@ -458,6 +473,10 @@ cloud-network-des/
 │   ├── analyze_sensitivity.py
 │   ├── evaluate_robustness.py
 │   ├── plot_optimization.py
+│   ├── plot_mm1_verification.py
+│   ├── plot_routing_verification.py
+│   ├── plot_nhpp_verification.py
+│   ├── plot_network_metrics.py
 │   └── ...
 ├── report/
 ├── results/
@@ -498,18 +517,20 @@ cloud-network-des/
 
 ### 10.1. Requirements
 
-The project was developed using Python 3.13.
+The project was developed using Python 3.13.17.
 
-The main dependencies include:
+The main dependencies used in the verified environment are:
 
-- NumPy
-- Pandas
-- SciPy
-- Matplotlib
-- Pytest
+| Package | Version |
+|---|---|
+| NumPy | 2.5.5 |
+| Pandas | 3.1.2 |
+| SciPy | 1.18.1 |
+| Matplotlib | 3.11.2 |
+| Pytest | 9.2.0 |
 
-The complete dependency list is provided in
-`requirements.txt`.
+The complete list of pinned dependencies is provided
+in `requirements.txt`.
 
 ### 10.2. Clone the Repository
 
@@ -551,16 +572,24 @@ the repository root directory.
 ## 11. Reproducing the Results
 
 The repository includes previously generated simulation
-results and figures.
+results, statistical summaries, and figures.
 
-The following commands allow the experiments and
-analysis outputs to be regenerated.
+All commands below must be executed from the repository
+root with the virtual environment activated.
+
+To reproduce the complete experimental workflow,
+execute the following stages in order.
+
+Simulation, analysis, and plotting commands may
+overwrite existing generated outputs.
 
 ### 11.1. Run Automated Tests
 
 ```bash
 python -m pytest -q
 ```
+
+The verified test suite contains 257 passing tests.
 
 ### 11.2. Run Model Verification
 
@@ -571,6 +600,15 @@ python -m experiments.verify_routing
 python -m experiments.verify_nhpp
 python -m experiments.verify_network_metrics
 python -m experiments.verify_final_integration
+```
+
+To regenerate the supplementary verification figures:
+
+```bash
+python -m experiments.plot_mm1_verification
+python -m experiments.plot_routing_verification
+python -m experiments.plot_nhpp_verification
+python -m experiments.plot_network_metrics
 ```
 
 ### 11.3. Reproduce Warm-up Analysis
@@ -599,6 +637,13 @@ python -m experiments.analyze_upgrades
 
 ### 11.6. Run Traffic Sensitivity Experiments
 
+**Important:** The sensitivity experiment requires
+the normal-traffic results generated by the baseline
+and resource allocation experiments.
+
+Complete Sections 11.4 and 11.5 before running
+the sensitivity experiment.
+
 ```bash
 python -m experiments.validate_sensitivity_warmup
 python -m experiments.run_sensitivity
@@ -606,8 +651,14 @@ python -m experiments.analyze_sensitivity
 python -m experiments.evaluate_robustness
 ```
 
-The sensitivity experiment may reuse existing
-normal-traffic results.
+The sensitivity dataset combines:
+
+- 8 existing normal-traffic baseline runs.
+- 32 existing normal-traffic upgrade runs.
+- 160 additional runs across the remaining traffic scenarios.
+
+The resulting dataset contains 200 unique
+configuration-seed runs.
 
 ### 11.7. Generate Optimization Figures
 
@@ -615,26 +666,38 @@ normal-traffic results.
 python -m experiments.plot_optimization
 ```
 
-### 11.8. Regenerate Figures Only
+### 11.8. Regenerate Statistical Analysis Only
+
+If the required replication-level CSV files are
+already available, the main statistical summaries
+can be regenerated without rerunning the simulations.
+
+```bash
+python -m experiments.analyze_baseline
+python -m experiments.analyze_upgrades
+python -m experiments.analyze_sensitivity
+python -m experiments.evaluate_robustness
+```
+
+### 11.9. Regenerate Figures Only
 
 If the required result tables are already available,
-the main figures can be regenerated without rerunning
-the simulation experiments.
+the main figures can be regenerated using:
 
 ```bash
 python -m experiments.plot_baseline
 python -m experiments.plot_optimization
 ```
 
-### 11.9. Execution Time
+The supplementary verification and warm-up figures
+can also be regenerated from their saved input tables.
 
-The full experimental workflow may require a
-substantial amount of computation time.
+### 11.10. Execution Time
 
 During development, the main traffic sensitivity
 experiment required approximately 16 minutes,
-excluding the separate warm-up validation and
-other experiments.
+excluding separate warm-up validation and other
+experiments.
 
 Execution time depends on hardware, Python
 environment, and experimental configuration.
@@ -664,6 +727,15 @@ environment, and experimental configuration.
 | `sensitivity_latency_tradeoff.csv` | Mean-tail latency trade-off |
 | `sensitivity_sign_tests.csv` | Exact sign test results |
 | `sensitivity_diagnostic_summary.csv` | Statistical diagnostic summary |
+| `upgrades_network.csv` | Normal-traffic upgrade replication-level network metrics |
+| `upgrades_nodes.csv` | Normal-traffic upgrade node-level metrics |
+| `upgrades_network_ci.csv` | Upgrade network confidence intervals |
+| `upgrades_nodes_ci.csv` | Upgrade node confidence intervals |
+| `sensitivity_nodes_ci.csv` | Node-level sensitivity confidence intervals |
+| `sensitivity_littles_law.csv` | Sensitivity Little's Law verification |
+| `sensitivity_paired_differences.csv` | Seed-matched latency differences |
+| `warmup_interval_comparison.csv` | Baseline warm-up interval evaluation |
+| `sensitivity_warmup_evaluation.csv` | Sensitivity warm-up validation |
 
 All result tables are stored in `results/tables/`.
 
@@ -733,33 +805,7 @@ statistical analysis, and interpretation of results.
 
 ---
 
-## 15. Author and Contributions
-
-**Jungwon Youn**
-
-Master of Engineering in Applied Data Science  
-University of Victoria
-
-CSC 546 — Operations Research II  
-Fall 2026
-
-### Project Contributions
-
-- Simulation model design.
-- Discrete-event simulation implementation.
-- Network architecture and routing implementation.
-- Arrival and service process modeling.
-- Finite buffer and manufacturing blocking implementation.
-- Performance metric collection.
-- Model verification and testing.
-- Experimental design and execution.
-- Statistical analysis and resource allocation evaluation.
-- Traffic sensitivity and robustness analysis.
-- Results visualization and technical documentation.
-
----
-
-## 16. Acknowledgments
+## 15. Acknowledgments
 
 This project was developed as part of CSC 546 —
 Operations Research II at the University of Victoria.
